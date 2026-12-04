@@ -8,7 +8,6 @@ function normalizeState(input){
 }
 function stableValue(value){if(Array.isArray(value))return value.map(stableValue);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableValue(value[k])]));return value}
 function recordSignature(records,fields){return JSON.stringify(records.map(r=>fields?Object.fromEntries(['id',...fields].map(k=>[k,r[k]])):r).sort((a,b)=>a.id.localeCompare(b.id)).map(stableValue))}
-
 const guestStorageKey = 'quiet-days-guest-v1';
 
 function loadLocal() {
@@ -42,6 +41,19 @@ class QuietGuestStorage {
     } catch {
       this.onStatus('storage');
     }
+  }
+
+  rollForward(today) {
+    let changed = false;
+    for (const task of this.getState().tasks) {
+      const dates = QuietTaskRules.rolled(task, today);
+      if (dates) {
+        Object.assign(task, dates);
+        changed = true;
+      }
+    }
+    if (changed) this.update();
+    return changed;
   }
 
   upgrade() {

@@ -8,3 +8,16 @@ dialog{width:min(460px,calc(100% - 32px));padding:28px;border:1px solid #ddd;bor
 @keyframes fade-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@keyframes finish-task{0%{opacity:1;transform:translateY(0)}35%{opacity:1;transform:translateY(4px)}100%{opacity:0;transform:translateY(30px)}}@keyframes sprout{0%{transform:scale(.1) translateY(15px);opacity:0}65%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @media(max-width:759px){.app-shell{padding:28px 22px calc(var(--plant-tray-height,0px) + 28px);max-width:620px}.calendar-heading{margin-bottom:25px}h1{font-size:27px}.arrows{gap:0}.weekdays>span{padding-left:7px;font-size:11px}.weekdays{padding-bottom:11px}.week{min-height:87px;padding-bottom:7px}.day-grid{height:43px}.day{padding:6px 1px;height:87px}.day-number{width:25px;height:25px;font-size:11px}.week-events{min-height:37px;gap:3px 0}.calendar-event{height:18px;line-height:18px;font-size:10px;padding:0 3px;margin:0 2px}.calendar-event.single{font-size:9px}.todo-section{padding-top:30px}h2{font-size:23px}.quick-add{margin-top:18px;padding:0 11px;gap:8px;height:52px}.quick-add input{font-size:16px}.add-button{font-size:13px;padding:5px}.task-row{gap:11px;padding:10px 2px;min-height:61px}.task-title-button{font-size:16px}.task-meta{font-size:11px;max-width:98px;white-space:normal;text-align:right}.task-more{opacity:1;width:18px}.plant-tray{padding:8px 22px max(10px,env(safe-area-inset-bottom));max-width:620px}.garden{grid-template-columns:repeat(6,minmax(0,1fr))}.garden-slot{height:53px}dialog{padding:24px}.dialog-top h2{font-size:21px}dialog input{font-size:16px}.date-fields input{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+:root{--mark-orange:#f28a4b;--mark-mint:#72c9ac}
+html :is(.task-check,.event-check,.color-swatch,.day-log-task-mark,.admin-mark).orange{
+  background:var(--mark-orange);
+  border-color:var(--mark-orange);
+}
+html .calendar-event.color-orange{background:#fff1e5;color:#8d3a16}
+html[data-theme=dark] .calendar-event.color-orange{background:#4c2d20;color:#ffc49e}
+html :is(.task-check,.event-check,.color-swatch,.day-log-task-mark,.admin-mark).mint{
+  background:var(--mark-mint);
+  border-color:var(--mark-mint);
+}
+html .calendar-event.color-mint{background:#e1f5ed;color:#216652}
+html[data-theme=dark] .calendar-event.color-mint{background:#203e34;color:#aaead3}

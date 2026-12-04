@@ -1,0 +1,14 @@
+.calendar-frame .week-events{min-height:68px}
+.calendar-frame #calendar.continuous-calendar{height:var(--calendar-height,var(--calendar-default-height));--calendar-default-height:clamp(360px,calc(100svh - 190px),1100px)}
+.calendar-height-handle{display:grid;place-items:center;width:100%;height:20px;cursor:ns-resize;touch-action:none}
+.calendar-height-handle::after{content:'';width:34px;height:3px;border-radius:3px;background:var(--calendar-rule)}
+.calendar-height-handle:is(:hover,:focus-visible,.resizing)::after{background:var(--mark-lavender,#b7a1db)}
+.resizing-calendar,.resizing-calendar *{cursor:ns-resize!important;user-select:none!important}
+@media(max-width:759px){
+  .calendar-frame .week-events{min-height:52px}
+  .calendar-frame #calendar.continuous-calendar{--calendar-default-height:clamp(260px,58svh,480px)}
+  .calendar-height-handle{height:26px}
+}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1024px){
+  .calendar-frame #calendar.continuous-calendar{--calendar-default-height:clamp(280px,76svh,440px)}
+}

@@ -34,7 +34,8 @@
     if(end<start)return {error:'結束日期不能早於開始日期。'};
     return {title:match[7].trim(),start,end};
   }
-  function calendarOrder(tasks){return [...tasks].sort((a,b)=>(a.calendarRank??date(a.start).getTime())-(b.calendarRank??date(b.start).getTime())||a.start.localeCompare(b.start)||b.end.localeCompare(a.end)||(a.id||'').localeCompare(b.id||''))}
+  function calendarOrder(tasks){return [...tasks].sort((a,b)=>Number(a.status===2)-Number(b.status===2)||(a.calendarRank??date(a.start).getTime())-(b.calendarRank??date(b.start).getTime())||a.start.localeCompare(b.start)||b.end.localeCompare(a.end)||(a.id||'').localeCompare(b.id||''))}
+  const taskSection=t=>Number.isSafeInteger(t?.pos?.section)&&t.pos.section>=0?t.pos.section:0;
   const isTodoTask=t=>!t.hidden||!t.start;
   const placementOf=t=>t.hidden&&t.start?'calendar':t.calendarVisible===false?'todo':'both';
   const placementFields=mode=>({hidden:mode==='calendar',calendarVisible:mode!=='todo'});
@@ -42,7 +43,7 @@
     const end=addDays(start,6),lower=limitStart>start?limitStart:start,upper=limitEnd&&limitEnd<end?limitEnd:end,lanes=[];if(lower>upper)return [];
     return calendarOrder(tasks.filter(t=>t.calendarVisible!==false&&t.start&&t.start<=upper&&t.end>=lower)).map(t=>{
       const from=Math.round((date(t.start<lower?lower:t.start)-date(start))/86400000),to=Math.round((date(t.end>upper?upper:t.end)-date(start))/86400000);
-      let lane=0;for(let i=0;i<lanes.length;i++)if(lanes[i]?.some(span=>span.from<=to&&span.to>=from))lane=i+1;(lanes[lane]??=[]).push({from,to});
+      let lane=0;for(let i=0;i<lanes.length;i++)if(lanes[i]?.some(span=>(t.status===2&&span.status!==2)||span.from<=to&&span.to>=from))lane=i+1;(lanes[lane]??=[]).push({from,to,status:t.status});
       return {task:t,from,to,lane,left:t.start<lower,right:t.end>upper};
     });
   }
@@ -55,11 +56,11 @@
   }
   function validBackup(data){
     if(data?.version!==1||!Array.isArray(data.tasks)||!Array.isArray(data.plants)||data.tasks.length>10000||data.plants.length>10000)return false;
-    if(data.tasks.some(t=>t&&(['hidden','calendarVisible'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean'))))return false;
-    if(data.notes!==undefined){const ids=new Set();if(!Array.isArray(data.notes)||data.notes.length>10000||!data.notes.every(n=>{if(!n||ids.has(n.id)||!(n.id==='notes-main'||n.id==='important-main'||(/^diary:\d{4}-\d{2}-\d{2}$/.test(n.id)&&valid(n.id.slice(6))))||(n.id==='important-main'&&(n.date!==undefined||n.drawing!==undefined||n.drawingAspect!==undefined))||typeof n.text!=='string'||n.text.length>10000||(n.date!==undefined&&!valid(n.date))||(n.drawing!==undefined&&!root.QuietSketch?.valid(n.drawing))||(n.drawingAspect!==undefined&&!root.QuietSketch?.validAspect(n.drawingAspect)))return false;ids.add(n.id);return true}))return false;}
+    if(data.tasks.some(t=>t&&((t.content!==undefined&&(typeof t.content!=='string'||t.content.length>30000))||(t.repeat!==undefined&&!['none','weekly','monthly','yearly'].includes(t.repeat))||(t.repeatSeries!==undefined&&(typeof t.repeatSeries!=='string'||t.repeatSeries.length>80))||(t.repeatStep!==undefined&&(!Number.isInteger(t.repeatStep)||t.repeatStep<0||t.repeatStep>20000))||(['repeatStart','repeatEnd','rollAfter'].some(k=>t[k]!==undefined&&t[k]!==''&&!valid(t[k])))||['hidden','calendarVisible','showCompleted'].some(k=>t[k]!==undefined&&typeof t[k]!=='boolean'))))return false;
+    if(data.notes!==undefined){const ids=new Set();if(!Array.isArray(data.notes)||data.notes.length>10000||!data.notes.every(n=>{if(!n||ids.has(n.id)||!(n.id==='notes-main'||n.id==='important-main'||(root.QuietRegions?.isNote(n.id)&&root.QuietRegions.validNote(n))||(/^diary:\d{4}-\d{2}-\d{2}$/.test(n.id)&&valid(n.id.slice(6))))||(n.id==='important-main'&&(n.date!==undefined||n.drawing!==undefined||n.drawingAspect!==undefined))||typeof n.text!=='string'||n.text.length>10000||(n.date!==undefined&&!valid(n.date))||(n.drawing!==undefined&&!root.QuietSketch?.valid(n.drawing))||(n.drawingAspect!==undefined&&!root.QuietSketch?.validAspect(n.drawingAspect)))return false;ids.add(n.id);return true}))return false;}
     const seenTasks=new Set(),seenPlants=new Set();
     return data.tasks.every(t=>{if(!t||typeof t.id!=='string'||seenTasks.has(t.id)||typeof t.title!=='string'||!t.title.trim()||t.title.length>300||![0,1,2].includes(t.status)||!((t.start===''&&t.end==='')||(valid(t.start)&&valid(t.end)&&t.end>=t.start))||typeof t.rewardGranted!=='boolean')return false;seenTasks.add(t.id);return true})&&data.plants.every(p=>{if(!p||typeof p.id!=='string'||seenPlants.has(p.id)||!['grass','tree','fruit','rice','egg','tomato','carrot','broccoli','mushroom','salmon','meal','meal2','meal3'].includes(p.type)||!Number.isInteger(p.slot)||p.slot<0||p.slot>100000)return false;seenPlants.add(p.id);return true});
   }
-  root.QuietDays={iso,date,valid,addDays,diaryDate,diaryText,diaryPreviewVisible,isPastCompletedTask,shiftedTaskDates,parseTask,calendarOrder,weekSegments,upgradePlants,validBackup,isTodoTask,placementOf,placementFields};
+  root.QuietDays={iso,date,valid,addDays,diaryDate,diaryText,diaryPreviewVisible,isPastCompletedTask,shiftedTaskDates,parseTask,calendarOrder,weekSegments,upgradePlants,validBackup,isTodoTask,taskSection,placementOf,placementFields};
   if(typeof module!=='undefined')module.exports=root.QuietDays;
 })(typeof window!=='undefined'?window:globalThis);
