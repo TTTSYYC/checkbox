@@ -1,0 +1,39 @@
+const QuietHolidays=(()=>{
+  // Fixed international observances recur annually. They are not country-specific days off.
+  // UN observance dates: https://www.un.org/en/observances/list-days-weeks
+  const international={
+    '01-01':"New Year's Day",'01-24':'International Day of Education',
+    '02-14':"Valentine's Day",'03-08':"International Women's Day",'03-20':'International Day of Happiness','03-22':'World Water Day',
+    '04-07':'World Health Day','04-22':'Earth Day','05-01':'Labour Day','05-15':'International Day of Families',
+    '06-05':'World Environment Day','06-08':'World Oceans Day','07-30':'International Day of Friendship','08-12':'International Youth Day',
+    '09-21':'International Day of Peace','10-16':'World Food Day','10-24':'United Nations Day','10-31':'Halloween',
+    '11-20':"World Children's Day",'12-10':'Human Rights Day','12-25':'Christmas Day'
+  };
+  const isInternational=()=>document.documentElement?.lang==='en';
+  const shortLabels={
+    '臺灣光復暨金門古寧頭大捷紀念日':'光復節','台灣光復暨金門古寧頭大捷紀念日':'光復節','臺灣光復節':'光復節','台灣光復節':'光復節',
+    '孔子誕辰紀念日/教師節':'教師節','孔子誕辰紀念日及教師節':'教師節','孔子誕辰紀念日':'教師節',
+    '兒童節及民族掃墓節':'兒童清明','兒童節及清明節':'兒童清明','民族掃墓節':'清明節','中華民國開國紀念日':'元旦','開國紀念日':'元旦','農曆除夕':'除夕','補行上班':'補班',
+    'International Day of Education':'Education Day',"International Women's Day":"Women's Day",'International Day of Happiness':'Happiness Day','International Day of Families':'Family Day','World Environment Day':'Environment Day','International Day of Friendship':'Friendship Day','International Youth Day':'Youth Day','International Day of Peace':'Peace Day',"World Children's Day":"Children's Day",'United Nations Day':'UN Day'
+  };
+  function shortName(name){
+    const source=String(name||'').replace(/\s+/g,' ').trim();let label=shortLabels[source]||source;
+    if(/[\u3400-\u9fff]/.test(label)){
+      for(const [full,short] of Object.entries(shortLabels))if(/[\u3400-\u9fff]/.test(full)&&label.includes(full))label=label.replaceAll(full,short);
+      label=label.replace(/^中華民國/,'').replace(/[（(].*$/,'').trim();
+    }else label=label.replace(/^International /,'').replace(/^World /,'');
+    const limit=/[\u3400-\u9fff]/.test(label)?5:16,characters=Array.from(label);
+    return characters.length>limit?characters.slice(0,limit-1).join('')+'…':label;
+  }
+  const packaged = {"2025":{"year":2025,"days":{"2025-01-01":{"name":"開國紀念日","isHoliday":true},"2025-01-27":{"name":"小年夜","isHoliday":true},"2025-01-28":{"name":"農曆除夕","isHoliday":true},"2025-01-29":{"name":"春節","isHoliday":true},"2025-01-30":{"name":"春節","isHoliday":true},"2025-01-31":{"name":"春節","isHoliday":true},"2025-02-08":{"name":"補行上班","isHoliday":false},"2025-02-28":{"name":"和平紀念日","isHoliday":true},"2025-04-03":{"name":"補假","isHoliday":true},"2025-04-04":{"name":"兒童節及民族掃墓節","isHoliday":true},"2025-05-30":{"name":"補假","isHoliday":true},"2025-05-31":{"name":"端午節","isHoliday":true},"2025-09-28":{"name":"孔子誕辰紀念日","isHoliday":true},"2025-09-29":{"name":"補假","isHoliday":true},"2025-10-06":{"name":"中秋節","isHoliday":true},"2025-10-10":{"name":"國慶日","isHoliday":true},"2025-10-24":{"name":"補假","isHoliday":true},"2025-10-25":{"name":"臺灣光復暨金門古寧頭大捷紀念日","isHoliday":true},"2025-12-25":{"name":"行憲紀念日","isHoliday":true}},"dayCount":365,"source":"https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202510/b84cb88a-803c-4621-a843-d637b2775615.csv&nfix=&name=114%e5%b9%b4%e4%b8%ad%e8%8f%af%e6%b0%91%e5%9c%8b%e6%94%bf%e5%ba%9c%e8%a1%8c%e6%94%bf%e6%a9%9f%e9%97%9c%e8%be%a6%e5%85%ac%e6%97%a5%e6%9b%86%e8%a1%a8(1141020%e6%9b%b4%e6%96%b0).csv","catalog":"https://data.gov.tw/dataset/14718","checkedAt":"2026-10-26T10:34:31.136Z","status":"official"},"2026":{"year":2026,"days":{"2026-01-01":{"name":"開國紀念日","isHoliday":true},"2026-02-15":{"name":"小年夜","isHoliday":true},"2026-02-16":{"name":"農曆除夕","isHoliday":true},"2026-02-17":{"name":"春節","isHoliday":true},"2026-02-18":{"name":"春節","isHoliday":true},"2026-02-19":{"name":"春節","isHoliday":true},"2026-02-20":{"name":"補假","isHoliday":true},"2026-02-27":{"name":"補假","isHoliday":true},"2026-02-28":{"name":"和平紀念日","isHoliday":true},"2026-04-03":{"name":"補假","isHoliday":true},"2026-04-04":{"name":"兒童節","isHoliday":true},"2026-04-05":{"name":"清明節","isHoliday":true},"2026-04-06":{"name":"補假","isHoliday":true},"2026-05-01":{"name":"勞動節","isHoliday":true},"2026-06-19":{"name":"端午節","isHoliday":true},"2026-09-25":{"name":"中秋節","isHoliday":true},"2026-09-28":{"name":"孔子誕辰紀念日/教師節","isHoliday":true},"2026-10-09":{"name":"補假","isHoliday":true},"2026-10-10":{"name":"國慶日","isHoliday":true},"2026-10-25":{"name":"臺灣光復暨金門古寧頭大捷紀念日","isHoliday":true},"2026-10-26":{"name":"補假","isHoliday":true},"2026-12-25":{"name":"行憲紀念日","isHoliday":true}},"dayCount":365,"source":"https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202506/a52331bd-a189-466b-b0f0-cae3062bbf74.csv&nfix=&name=115%e5%b9%b4%e4%b8%ad%e8%8f%af%e6%b0%91%e5%9c%8b%e6%94%bf%e5%ba%9c%e8%a1%8c%e6%94%bf%e6%a9%9f%e9%97%9c%e8%be%a6%e5%85%ac%e6%97%a5%e6%9b%86%e8%a1%a8.csv","catalog":"https://data.gov.tw/dataset/14718","checkedAt":"2026-10-26T10:34:31.286Z","status":"official"},"2027":{"year":2027,"days":{"2027-01-01":{"name":"開國紀念日","isHoliday":true},"2027-02-04":{"name":"小年夜","isHoliday":true},"2027-02-05":{"name":"農曆除夕","isHoliday":true},"2027-02-06":{"name":"春節","isHoliday":true},"2027-02-07":{"name":"春節","isHoliday":true},"2027-02-08":{"name":"春節","isHoliday":true},"2027-02-09":{"name":"補假","isHoliday":true},"2027-02-10":{"name":"補假","isHoliday":true},"2027-02-28":{"name":"和平紀念日","isHoliday":true},"2027-03-01":{"name":"補假","isHoliday":true},"2027-04-04":{"name":"兒童節","isHoliday":true},"2027-04-05":{"name":"清明節","isHoliday":true},"2027-04-06":{"name":"補假","isHoliday":true},"2027-04-30":{"name":"補假","isHoliday":true},"2027-05-01":{"name":"勞動節","isHoliday":true},"2027-06-09":{"name":"端午節","isHoliday":true},"2027-09-15":{"name":"中秋節","isHoliday":true},"2027-09-28":{"name":"孔子誕辰紀念日/教師節","isHoliday":true},"2027-10-10":{"name":"國慶日","isHoliday":true},"2027-10-11":{"name":"補假","isHoliday":true},"2027-10-25":{"name":"臺灣光復暨金門古寧頭大捷紀念日","isHoliday":true},"2027-12-24":{"name":"補假","isHoliday":true},"2027-12-25":{"name":"行憲紀念日","isHoliday":true},"2027-12-31":{"name":"補假","isHoliday":true}},"dayCount":365,"source":"https://www.dgpa.gov.tw/FileConversion?filename=dgpa/files/202607/f538b1ff-ba60-4c63-9477-10db8e6612d1.csv&nfix=&name=116%e5%b9%b4%e4%b8%ad%e8%8f%af%e6%b0%91%e5%9c%8b%e6%94%bf%e5%ba%9c%e8%a1%8c%e6%94%bf%e6%a9%9f%e9%97%9c%e8%be%a6%e5%85%ac%e6%97%a5%e6%9b%86%e8%a1%a8_utf8bom.csv","catalog":"https://data.gov.tw/dataset/14718","checkedAt":"2026-10-26T10:34:31.352Z","status":"official"}};
+  const records = new Map();
+  let callback = () => {};
+  function ensure(year) {
+    if (!records.has(year)) records.set(year, packaged[year] || {days: {}, status: 'unavailable'});
+  }
+  function day(key){if(isInternational()){const name=international[key.slice(5)];return name?{name,isHoliday:false,scope:'international'}:undefined}ensure(+key.slice(0,4));return records.get(+key.slice(0,4))?.days[key]}
+  function describe(year){if(isInternational())return `${year}: International observances and widely celebrated holidays.`;const data=records.get(year);if(!data)return `${year} 年資料查詢中。`;if(data.status==='unpublished')return `${year} 年官方辦公日曆尚未公布。`;if(data.status==='unavailable')return `${year} 年官方資料暫時無法取得，未推算假日。`;return `${year} 年官方資料${data.stale?'（暫時使用最近成功取得的版本）':''}\n最近核對：${data.checkedAt?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(data.checkedAt)):'待重新核對'}`}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const year of records.keys())ensure(year)});
+  document.addEventListener('quiet-language-change',()=>callback());
+  return {day,ensure,describe,shortName,onChange(fn){callback=fn}};
+})();

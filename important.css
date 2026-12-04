@@ -1,0 +1,12 @@
+.diary-panel-options{margin-top:8px}
+html[data-diary=off] #preferences-diary-panel-options{display:none}
+.important-panel{display:none}
+html[data-diary-panel=important] .notes-section{--important-frame-gap:16px;padding-block:var(--important-frame-gap);padding-right:var(--important-frame-gap)}
+@media(min-width:1024px){html[data-diary-panel=important] .notes-section{grid-template-columns:112px minmax(0,1fr) minmax(0,calc(var(--diary-sketch-width) + 84px)) 24px}}
+@media(min-width:760px) and (max-width:1023px){html[data-diary-panel=important] .notes-section{grid-template-columns:92px minmax(0,1fr) minmax(0,calc(var(--diary-sketch-width) + 36px)) 30px}}
+html[data-diary-panel=important] :is(.diary-sketch-surface,.diary-sketch-actions){display:none}
+html[data-diary-panel=important] .important-panel{grid-column:3 / -1;grid-row:1 / span 2;display:flex;flex-direction:column;align-self:stretch;min-width:0;min-height:0;margin-inline:-6px 0;padding:18px 16px;border-radius:var(--diary-radius);corner-shape:superellipse(1.5);background:var(--page-background,#f8f8f8);overflow:hidden}
+html .notes-section #important-input{appearance:none;-webkit-appearance:none;display:block;flex:none;width:100%;height:28px;min-width:0;min-height:28px;margin:0;padding:0;border:0;border-radius:0;corner-shape:round;outline:0;box-shadow:none;background:transparent;color:var(--ink);font-family:'Helvetica Neue',Arial,'Noto Sans TC','Microsoft JhengHei',sans-serif;font-size:17px;font-weight:500;line-height:28px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+html .notes-section #important-input::placeholder{color:#b1b1b1;opacity:1}
+html[data-theme=dark] .notes-section #important-input::placeholder{color:#777}
+@media(max-width:759px){html[data-diary-panel=important] .notes-section{--important-frame-gap:6px;row-gap:var(--important-frame-gap)}html[data-diary-panel=important] .important-panel{grid-column:1 / -1;grid-row:3;margin-inline:-6px 0;padding:12px 8px}html .notes-section #important-input{min-height:26px;font-size:16px;line-height:26px}}
