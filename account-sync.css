@@ -1,39 +1,62 @@
 .account-button[hidden],
+.account-button [hidden],
 #account-dialog [hidden] {
   display: none;
 }
 
 .account-button {
+  white-space: nowrap;
+}
+
+.calendar-heading .account-button[data-signed-in] {
   display: inline-grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  width: 64px;
+  width: 36px;
+  min-width: 0;
   height: 36px;
   flex: none;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+#account-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.google-sign-in {
+  display: inline-grid;
+  place-items: center;
+  width: 88px;
+  height: 40px;
   padding: 0;
   border: 1px solid #bcbcbc;
   border-radius: 8px;
   background: #fff;
 }
 
-html[data-theme="dark"] .account-button {
+html[data-theme="dark"] .google-sign-in {
   border-color: #525252;
   background: #131314;
 }
 
-.account-button:focus-visible {
+.account-button:focus-visible,
+.google-sign-in:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
-.account-button:disabled {
+.google-sign-in:disabled {
   opacity: .55;
 }
 
 @media (max-width: 759px) {
-  .account-button {
-    width: 52px;
+  .calendar-heading .account-button[data-signed-in] {
+    width: 32px;
     height: 32px;
-    margin-inline-start: 6px;
   }
 }
 
