@@ -34,7 +34,6 @@ async function initializeAccountUi(config) {
   const button = document.getElementById('account-button');
   const dialog = document.getElementById('account-dialog');
   const email = document.getElementById('account-email');
-  const signIn = document.getElementById('account-sign-in');
   const signOut = document.getElementById('account-sign-out');
   const importButton = document.getElementById('account-import');
   const message = document.getElementById('account-status');
@@ -45,17 +44,15 @@ async function initializeAccountUi(config) {
 
   function render(status = mode) {
     mode = status;
-    button.textContent = user ? localText('帳號', 'Account') : localText('登入同步', 'Sign in');
-    button.title = localText(...copy[status]);
+    button.setAttribute('aria-label', user ? localText('帳號與同步', 'Account and sync') : localText('使用 Google 登入', 'Sign in with Google'));
+    button.setAttribute('aria-haspopup', user ? 'dialog' : 'false');
+    button.disabled = busy;
     button.dataset.syncStatus = status;
     document.getElementById('account-title').textContent = localText('帳號與同步', 'Account and sync');
-    signIn.textContent = localText('使用 Google 登入', 'Sign in with Google');
     signOut.textContent = localText('登出', 'Sign out');
     importButton.textContent = localText('匯入此瀏覽器的資料', 'Import data from this browser');
     email.hidden = !user?.email;
     email.textContent = user?.email || '';
-    signIn.hidden = !!user;
-    signIn.disabled = busy;
     signOut.hidden = !user;
     signOut.disabled = busy || status === 'saving' || !!session?.pending;
     importButton.hidden = !session?.current;
@@ -68,6 +65,7 @@ async function initializeAccountUi(config) {
     session = null;
     if (cloud.account) cloud.showAccount(null);
     user = account;
+    button.hidden = false;
     if (!account) {
       render('guest');
       return;
@@ -81,13 +79,22 @@ async function initializeAccountUi(config) {
     session.start();
   });
 
-  signIn.onclick = async () => {
+  button.onclick = async () => {
+    if (busy) return;
+    if (user) {
+      render();
+      dialog.showModal();
+      return;
+    }
     busy = true;
     render();
     try {
       await authSdk.signInWithPopup(auth, new authSdk.GoogleAuthProvider());
-    } catch {
-      render('signInError');
+    } catch (error) {
+      if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+        render('signInError');
+        dialog.showModal();
+      }
     } finally {
       busy = false;
       render();
@@ -98,11 +105,13 @@ async function initializeAccountUi(config) {
     render();
     try {
       await authSdk.signOut(auth);
+      dialog.close();
     } catch {
       render('signOutError');
     } finally {
       busy = false;
       render();
+      if (!dialog.open) button.focus();
     }
   };
   importButton.onclick = async () => {
@@ -118,9 +127,7 @@ async function initializeAccountUi(config) {
       render();
     }
   };
-  button.onclick = () => { render(); dialog.showModal(); };
   document.addEventListener('quiet-language-change', () => render());
-  button.hidden = false;
 }
 
 async function initializeConfiguredAccountUi() {
