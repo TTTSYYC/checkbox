@@ -1,0 +1,129 @@
+import { CalendarAccount, calendarRecords } from './account-sync.js';
+import { calendarBackend } from './firebase-calendar.js';
+import { firebaseConfig } from './firebase-config.js';
+
+const copy = {
+  guest: ['使用 Google 帳號，讓手機和電腦同步。', 'Sign in with Google to sync across devices.'],
+  loading: ['正在讀取帳號資料。', 'Loading your calendar.'],
+  ready: ['已同步。', 'Synced.'],
+  saving: ['正在同步變更。', 'Syncing changes.'],
+  offline: ['目前離線，重新連線後會繼續同步。', 'Offline. Sync will resume when connected.'],
+  error: ['同步失敗。請保留此頁面並檢查連線。', 'Sync failed. Keep this page open and check your connection.'],
+  signInError: ['登入失敗。請確認瀏覽器允許 Google 登入視窗後再試。', 'Sign-in failed. Allow the Google sign-in popup and try again.'],
+  signOutError: ['登出失敗，請重試。', 'Sign-out failed. Please try again.'],
+  importing: ['正在匯入此瀏覽器的資料。', 'Importing data from this browser.'],
+  imported: ['匯入完成。', 'Import complete.'],
+  importError: ['匯入中斷，重新連線後可再試。', 'Import interrupted. Reconnect and try again.'],
+};
+
+function localText(zh, en) {
+  return document.documentElement.lang === 'en' ? en : zh;
+}
+
+async function initializeAccountUi(config) {
+  const version = 'https://www.gstatic.com/firebasejs/13.4.0/';
+  const [firebase, authSdk, firestore] = await Promise.all([
+    import(version + 'firebase-app.js'),
+    import(version + 'firebase-auth.js'),
+    import(version + 'firebase-firestore.js'),
+  ]);
+  const app = firebase.initializeApp(config);
+  const auth = authSdk.getAuth(app);
+  const db = firestore.initializeFirestore(app, {
+    localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),
+  });
+  const button = document.getElementById('account-button');
+  const dialog = document.getElementById('account-dialog');
+  const email = document.getElementById('account-email');
+  const signIn = document.getElementById('account-sign-in');
+  const signOut = document.getElementById('account-sign-out');
+  const importButton = document.getElementById('account-import');
+  const message = document.getElementById('account-status');
+  let session = null;
+  let user = null;
+  let mode = 'guest';
+  let busy = false;
+
+  function render(status = mode) {
+    mode = status;
+    button.textContent = user ? localText('帳號', 'Account') : localText('登入同步', 'Sign in');
+    button.title = localText(...copy[status]);
+    button.dataset.syncStatus = status;
+    document.getElementById('account-title').textContent = localText('帳號與同步', 'Account and sync');
+    signIn.textContent = localText('使用 Google 登入', 'Sign in with Google');
+    signOut.textContent = localText('登出', 'Sign out');
+    importButton.textContent = localText('匯入此瀏覽器的資料', 'Import data from this browser');
+    email.hidden = !user?.email;
+    email.textContent = user?.email || '';
+    signIn.hidden = !!user;
+    signIn.disabled = busy;
+    signOut.hidden = !user;
+    signOut.disabled = busy || status === 'saving' || !!session?.pending;
+    importButton.hidden = !session?.current;
+    importButton.disabled = busy || mode === 'saving' || mode === 'offline' || !calendarRecords(loadLocal().state).size;
+    message.textContent = localText(...copy[status]);
+  }
+
+  authSdk.onAuthStateChanged(auth, account => {
+    session?.close();
+    session = null;
+    if (cloud.account) cloud.showAccount(null);
+    user = account;
+    if (!account) {
+      render('guest');
+      return;
+    }
+    render('loading');
+    session = new CalendarAccount(account.uid, calendarBackend(db, firestore, account.uid), (nextAccount, state) => {
+      if (!QuietDays.validBackup(state)) return false;
+      cloud.showAccount(nextAccount, state);
+      return true;
+    }, status => render(busy ? mode : status));
+    session.start();
+  });
+
+  signIn.onclick = async () => {
+    busy = true;
+    render();
+    try {
+      await authSdk.signInWithPopup(auth, new authSdk.GoogleAuthProvider());
+    } catch {
+      render('signInError');
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+  signOut.onclick = async () => {
+    busy = true;
+    render();
+    try {
+      await authSdk.signOut(auth);
+    } catch {
+      render('signOutError');
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+  importButton.onclick = async () => {
+    busy = true;
+    render('importing');
+    try {
+      await session.importGuest(loadLocal().state);
+      render('imported');
+    } catch {
+      render('importError');
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+  button.onclick = () => { render(); dialog.showModal(); };
+  document.addEventListener('quiet-language-change', () => render());
+  button.hidden = false;
+}
+
+if (firebaseConfig) {
+  initializeAccountUi(firebaseConfig).catch(error => console.error('Checkbox sync initialization failed:', error.code || error.name));
+}

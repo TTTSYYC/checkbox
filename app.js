@@ -456,8 +456,19 @@ function checkCalendarDay() {
 setInterval(checkCalendarDay,60000);window.addEventListener('focus',checkCalendarDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCalendarDay()});
 render();calendarScroller=new QuietCalendarScroll($('calendar'),{renderMonth:createCalendarMonth,onMonth:month=>{view=month;$('month-label').textContent=month.getFullYear()+'/'+String(month.getMonth()+1).padStart(2,'0')},busy:()=>!!calendarDrag||!!taskDrag||$('calendar').classList.contains('range-selecting')});
 calendarScroller.setEnabled(true,view);calendarScroller.goTo(date(today),true);window.QuietCalendarHeight?.measureDefault();QuietHolidays.onChange(renderCalendar);
-cloud=new QuietGuestStorage(cache,()=>state,next=>{
+cloud=new QuietGuestStorage(cache,()=>state,(next,accountChanged)=>{
+  if(accountChanged){
+    document.activeElement?.blur();
+    quickDrafts.clear();
+    cancelTaskDrag();
+    cancelCalendarDrag();
+    $('calendar').classList.remove('range-selecting');
+    document.querySelectorAll('dialog[open]:not(#account-dialog)').forEach(dialog=>dialog.close());
+  }
   const previous=state;state=next;
+  if(accountChanged){
+    renderCalendar();renderTasks(true);renderGarden();renderNotes();return;
+  }
   if(recordSignature(previous.tasks,['title','start','end','status','color','calendarRank','calendarVisible'])!==recordSignature(next.tasks,['title','start','end','status','color','calendarRank','calendarVisible']))renderCalendar();
   if(recordSignature(previous.tasks,['title','content','repeat','start','end','status','color','pos','createdAt','hidden','showCompleted'])!==recordSignature(next.tasks,['title','content','repeat','start','end','status','color','pos','createdAt','hidden','showCompleted']))renderTasks();
   if(recordSignature(previous.plants,['type','slot'])!==recordSignature(next.plants,['type','slot'])){renderGarden();if($('plant-dialog').open){const selected=state.plants.find(p=>p.id===selectedPlant);if(selected)openPlant(selected);else $('plant-dialog').close()}}

@@ -1,0 +1,22 @@
+.account-button[hidden],
+#account-dialog [hidden] {
+  display: none;
+}
+
+.account-button {
+  white-space: nowrap;
+}
+
+.account-button[data-sync-status="error"] {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+#account-dialog p {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+#account-dialog .dialog-actions {
+  flex-wrap: wrap;
+}

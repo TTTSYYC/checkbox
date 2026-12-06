@@ -21,9 +21,11 @@ function loadLocal() {
 class QuietGuestStorage {
   constructor(_cache, getState, onState, onStatus) {
     this.getState = getState;
+    this.onState = onState;
     this.onStatus = onStatus;
+    this.account = null;
     window.addEventListener('storage', event => {
-      if (event.key === guestStorageKey) onState(loadLocal().state);
+      if (!this.account && event.key === guestStorageKey) onState(loadLocal().state);
     });
     try {
       const key = guestStorageKey + '-check';
@@ -34,7 +36,27 @@ class QuietGuestStorage {
     }
   }
 
+  get owner() {
+    return this.account?.uid ?? null;
+  }
+
+  showAccount(account, nextState) {
+    const switching = this.account !== account;
+    this.switchingAccount = switching;
+    this.account = account;
+    try {
+      this.onState(account ? normalizeState(nextState) : loadLocal().state, switching);
+    } finally {
+      this.switchingAccount = false;
+    }
+  }
+
   update() {
+    if (this.switchingAccount) return;
+    if (this.account) {
+      this.account.update(this.getState());
+      return;
+    }
     try {
       localStorage.setItem(guestStorageKey, JSON.stringify(this.getState()));
       this.onStatus('ready');

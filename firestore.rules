@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validRecord(key) {
+      let record = request.resource.data;
+      return record.keys().hasAll(['kind', 'id', 'data', 'deleted'])
+        && record.keys().hasOnly(['kind', 'id', 'data', 'deleted'])
+        && record.kind in ['task', 'note', 'plant', 'settings']
+        && record.id is string
+        && record.id.matches('^[A-Za-z0-9:_-]{1,200}$')
+        && key == record.kind + ':' + record.id
+        && record.deleted is bool
+        && record.data is map
+        && record.data.size() <= 32;
+    }
+
+    match /checkboxUsers/{uid}/records/{key} {
+      allow get, list: if isOwner(uid);
+      allow create: if isOwner(uid) && validRecord(key);
+      allow update: if isOwner(uid) && validRecord(key);
+    }
+  }
+}
