@@ -1,6 +1,5 @@
 import { CalendarAccount, calendarRecords } from './account-sync.js';
 import { calendarBackend } from './firebase-calendar.js';
-import { firebaseConfig } from './firebase-config.js';
 
 const copy = {
   guest: ['使用 Google 帳號，讓手機和電腦同步。', 'Sign in with Google to sync across devices.'],
@@ -124,6 +123,15 @@ async function initializeAccountUi(config) {
   button.hidden = false;
 }
 
-if (firebaseConfig) {
-  initializeAccountUi(firebaseConfig).catch(error => console.error('Checkbox sync initialization failed:', error.code || error.name));
+async function initializeConfiguredAccountUi() {
+  const response = await fetch(new URL('./firebase-config.json', import.meta.url));
+  if (!response.ok) throw new Error('Firebase Web App configuration is unavailable');
+  const config = await response.json();
+  if (!config) return;
+  if (!['apiKey', 'authDomain', 'projectId', 'appId'].every(key => typeof config[key] === 'string' && config[key].trim())) {
+    throw new Error('Incomplete Firebase Web App configuration');
+  }
+  await initializeAccountUi(config);
 }
+
+initializeConfiguredAccountUi().catch(error => console.error('Checkbox sync initialization failed:', error.code || error.message));
