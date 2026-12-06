@@ -1,4 +1,4 @@
-import { CalendarAccount, calendarRecords } from './account-sync.js';
+import { CalendarAccount, calendarRecords } from './account-sync.js?v=2';
 import { calendarBackend } from './firebase-calendar.js';
 
 const copy = {
@@ -12,8 +12,7 @@ const copy = {
   switchError: ['帳號切換失敗，請重試。', 'Could not change accounts. Please try again.'],
   signOutError: ['登出失敗，請重試。', 'Sign-out failed. Please try again.'],
   importing: ['正在匯入此瀏覽器的資料。', 'Importing data from this browser.'],
-  imported: ['匯入完成。', 'Import complete.'],
-  importError: ['匯入中斷，重新連線後可再試。', 'Import interrupted. Reconnect and try again.'],
+  importError: ['匯入中斷，資料仍保存在這個瀏覽器。請確認連線後重新開啟頁面。', 'Import interrupted. Your data is still in this browser. Check your connection and reload the page.'],
 };
 
 function localText(zh, en) {
@@ -51,7 +50,6 @@ async function initializeAccountUi(config) {
   const signIn = document.getElementById('account-sign-in');
   const switchAccount = document.getElementById('account-switch');
   const signOut = document.getElementById('account-sign-out');
-  const importButton = document.getElementById('account-import');
   const message = document.getElementById('account-status');
   let session = null;
   let user = null;
@@ -82,14 +80,11 @@ async function initializeAccountUi(config) {
     switchAccount.textContent = localText('變更帳號', 'Change account');
     switchAccount.hidden = !user;
     signOut.textContent = localText('登出', 'Sign out');
-    importButton.textContent = localText('匯入此瀏覽器的資料', 'Import data from this browser');
     email.hidden = !user?.email;
     email.textContent = user?.email || '';
     signOut.hidden = !user;
-    signOut.disabled = busy || status === 'saving' || !!session?.pending;
+    signOut.disabled = busy || status === 'saving' || !!session?.pending || !!session?.importing;
     switchAccount.disabled = signOut.disabled;
-    importButton.hidden = !session?.current || !calendarRecords(loadLocal().state).size;
-    importButton.disabled = busy || mode === 'saving' || mode === 'offline';
     message.hidden = status === 'guest';
     message.textContent = localText(...copy[status]);
   }
@@ -117,7 +112,10 @@ async function initializeAccountUi(config) {
       if (!QuietDays.validBackup(state)) return false;
       cloud.showAccount(nextAccount, state);
       return true;
-    }, status => render(mode === 'importing' ? mode : status));
+    }, render, {
+      claim: nextAccount => claimGuestImport(nextAccount, calendarRecords(loadLocal().state)),
+      complete: completeGuestImport,
+    });
     session.start();
   });
 
@@ -158,19 +156,6 @@ async function initializeAccountUi(config) {
       busy = false;
       render();
       if (!dialog.open) button.focus();
-    }
-  };
-  importButton.onclick = async () => {
-    busy = true;
-    render('importing');
-    try {
-      await session.importGuest(loadLocal().state);
-      render('imported');
-    } catch {
-      render('importError');
-    } finally {
-      busy = false;
-      render();
     }
   };
   document.addEventListener('quiet-language-change', () => render());

@@ -18,6 +18,50 @@ function loadLocal() {
   return { state: normalizeState() };
 }
 
+const guestImportKey = guestStorageKey + '-imports';
+
+function updateGuestImports(update) {
+  // Claim records before the network write, so other tabs cannot send them to a different account.
+  return navigator.locks.request(guestImportKey, () => {
+    const imports = new Map(JSON.parse(localStorage.getItem(guestImportKey) || '[]'));
+    const result = update(imports);
+    if (result.changed) localStorage.setItem(guestImportKey, JSON.stringify([...imports]));
+    return result.records;
+  });
+}
+
+function claimGuestImport(account, records) {
+  if (!records.size) return records;
+  return updateGuestImports(imports => {
+    const pending = new Map();
+    if (account.closed) return { records: pending };
+    let changed = false;
+    for (const [key, record] of records) {
+      if (!imports.has(key)) {
+        imports.set(key, { uid: account.uid, imported: false });
+        changed = true;
+      }
+      const receipt = imports.get(key);
+      if (receipt.uid === account.uid && !receipt.imported) pending.set(key, record);
+    }
+    return { changed, records: pending };
+  });
+}
+
+function completeGuestImport(uid, records) {
+  return updateGuestImports(imports => {
+    let changed = false;
+    for (const key of records.keys()) {
+      const receipt = imports.get(key);
+      if (receipt?.uid === uid && !receipt.imported) {
+        receipt.imported = true;
+        changed = true;
+      }
+    }
+    return { changed };
+  });
+}
+
 class QuietGuestStorage {
   constructor(_cache, getState, onState, onStatus) {
     this.getState = getState;

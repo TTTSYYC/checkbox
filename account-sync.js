@@ -46,11 +46,12 @@ export function changedRecords(previous, next) {
 }
 
 export class CalendarAccount {
-  constructor(uid, backend, show, status) {
+  constructor(uid, backend, show, status, guest = null) {
     this.uid = uid;
     this.backend = backend;
     this.show = show;
     this.status = status;
+    this.guest = guest;
     this.pending = 0;
     this.closed = false;
     this.current = null;
@@ -81,7 +82,13 @@ export class CalendarAccount {
       this.signature = signature;
       this.current = calendarRecords(state);
     }
-    this.status(snapshot.hasPendingWrites ? 'saving' : snapshot.fromCache ? 'offline' : 'ready');
+    if (this.importing) return;
+    const status = snapshot.hasPendingWrites ? 'saving' : snapshot.fromCache ? 'offline' : 'ready';
+    if (status === 'ready' && this.guest && !this.importRetry) {
+      this.importGuest();
+      return;
+    }
+    this.status(status === 'ready' && this.importFailed ? 'importError' : status);
   }
 
   update(state) {
@@ -101,12 +108,38 @@ export class CalendarAccount {
     });
   }
 
-  async importGuest(state) {
-    return this.backend.importMissing(calendarRecords(state));
+  async importGuest() {
+    this.importing = true;
+    this.status('importing');
+    try {
+      const records = await this.guest.claim(this);
+      if (this.closed) return;
+      if (records.size) {
+        await this.backend.importMissing(records);
+        await this.guest.complete(this.uid, records);
+      }
+      this.importFailed = false;
+      this.guest = null;
+    } catch (error) {
+      if (this.closed) return;
+      this.importFailed = true;
+      if (['aborted', 'deadline-exceeded', 'unavailable'].includes(error.code)) {
+        this.importRetry = setTimeout(() => {
+          this.importRetry = null;
+          this.reconcile();
+        }, 15000);
+      } else {
+        this.guest = null;
+      }
+    } finally {
+      this.importing = false;
+      if (!this.closed) this.reconcile();
+    }
   }
 
   close() {
     this.closed = true;
+    clearTimeout(this.importRetry);
     this.unwatch?.();
   }
 }
