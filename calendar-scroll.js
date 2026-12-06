@@ -5,6 +5,8 @@ class QuietCalendarScroll {
     container.addEventListener('touchstart',()=>{this.touching=true;this.moving=true;clearTimeout(this.timer)},{passive:true});
     const touchEnd=e=>{this.touching=!!e.touches?.length;if(!this.touching)this.scheduleSettle()};container.addEventListener('touchend',touchEnd,{passive:true});container.addEventListener('touchcancel',touchEnd,{passive:true});
     container.addEventListener('wheel',e=>{this.positionedDay=null;this.moving=true;this.extendForWheel(e);this.scheduleSettle()},{passive:true});
+    if(typeof ResizeObserver==='function')new ResizeObserver(()=>this.resize()).observe(container);
+    container.ownerDocument?.defaultView?.visualViewport?.addEventListener('resize',()=>this.resize());
   }
   static shift(value,delta){const result=new Date(value.getFullYear(),value.getMonth()+delta,1,12);return result.getFullYear()>=1900&&result.getFullYear()<=2200?result:null}
   static key(value){return value.getFullYear()+'-'+String(value.getMonth()+1).padStart(2,'0')}
@@ -17,7 +19,14 @@ class QuietCalendarScroll {
   }
   nodes(){return [...this.container.children]}
   rememberAnchor(){const root=this.container,top=root.getBoundingClientRect().top+root.clientTop,week=[...root.querySelectorAll('.week')].find(n=>n.getBoundingClientRect().bottom>top+1);if(week){const rect=week.getBoundingClientRect();this.anchor={month:week.closest('.calendar-month').dataset.month,start:week.dataset.start,fraction:(rect.top-top)/(rect.height||rect.bottom-rect.top||1)}}}
-  resize(){const width=this.container.clientWidth;if(width===this.width||!this.enabled)return;this.width=width;this.resizeAnchor=this.resizeAnchor||this.anchor;if(this.moving||this.touching||this.busy()){this.scheduleSettle();return}this.restoreResize()}
+  resize(){
+    const width=this.container.clientWidth;
+    if(!this.enabled||(width===this.width&&!this.positionedDay))return;
+    this.width=width;
+    this.resizeAnchor=this.resizeAnchor||this.anchor;
+    if(this.moving||this.touching||this.busy()){this.scheduleSettle();return}
+    this.restoreResize();
+  }
   restoreResize(){
     const anchor=this.resizeAnchor;this.resizeAnchor=null;
     const top=this.restoredDayTop();
@@ -41,7 +50,20 @@ class QuietCalendarScroll {
     if(fraction===0)return week.offsetTop;
     const marker=day.querySelector?.('.day-number')?.getBoundingClientRect();
     const offset=marker?marker.top+marker.height/2-week.getBoundingClientRect().top:week.offsetHeight/2;
-    return Math.max(0,week.offsetTop+offset-this.container.clientHeight*fraction);
+    return Math.max(0,week.offsetTop+offset-this.visibleAlignmentOffset(fraction));
+  }
+  visibleAlignmentOffset(fraction){
+    const root=this.container;
+    const browserWindow=root.ownerDocument?.defaultView;
+    if(!browserWindow)return root.clientHeight*fraction;
+    const rootTop=root.getBoundingClientRect().top+root.clientTop;
+    const viewport=browserWindow.visualViewport;
+    const viewportTop=viewport?.offsetTop??0;
+    const viewportHeight=viewport?.height??browserWindow.innerHeight;
+    const visibleTop=Math.max(rootTop,viewportTop);
+    const visibleBottom=Math.min(rootTop+root.clientHeight,viewportTop+viewportHeight);
+    if(visibleBottom<=visibleTop)return root.clientHeight*fraction;
+    return visibleTop-rootTop+(visibleBottom-visibleTop)*fraction;
   }
   goTo(target,showDay=false,alignment='start'){
     clearTimeout(this.timer);this.moving=false;this.touching=false;this.pendingRefresh=false;this.resizeAnchor=null;this.width=this.container.clientWidth;

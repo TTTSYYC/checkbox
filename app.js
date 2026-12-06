@@ -513,6 +513,7 @@ $('task-end').addEventListener('change',syncDatePlacement);$('task-start').addEv
 $('complete-task').onclick=()=>{setTaskTone('done');$('task-form').requestSubmit()};
 $('delete-task').onclick=()=>{const id=editing;$('task-dialog').close();askConfirm('刪除事項？','確定刪除這個事項？','刪除',()=>{state.tasks=state.tasks.filter(t=>t.id!==id);persist();render()})};
 function goToToday(){
+  window.scrollTo(0,0);
   checkCalendarDay();
   const current=date(today);
   view=new Date(current.getFullYear(),current.getMonth(),1,12);
@@ -540,6 +541,7 @@ function renderNotes(){QuietDiary.renderEditor();window.QuietImportant?.render()
 function openCalendarDate(start,end=start){openTask(null,start,end)}
 function render(){renderCalendar();renderTasks();renderGarden();renderNotes()}
 let oldMobile=innerWidth<=759;window.addEventListener('resize',()=>{calendarScroller?.resize();const mobile=innerWidth<=759;if(mobile!==oldMobile){oldMobile=mobile;renderGarden()}document.querySelectorAll('.task-editor').forEach(resizeEditor)});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('pageshow',e=>{if(e.persisted)goToToday()});
 function checkCalendarDay() {
   const current = taipeiToday();
