@@ -66,28 +66,20 @@ html[data-theme="dark"] .google-sign-in {
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) {
-  --sign-in-inline-inset: 20px;
   display: flex;
   flex-direction: column;
   min-height: min(286px, calc(100dvh - 40px));
   padding-block-start: 40px;
 }
 
-@media (max-width: 759px) {
-  #account-dialog[open]:has(.google-sign-in:not([hidden])) {
-    --sign-in-inline-inset: 24px;
-  }
-}
-
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-top {
   margin-bottom: 10px;
-  /* Account for the space around the visible title and close glyph. */
-  padding-inline: calc(var(--sign-in-inline-inset) - 1px) calc(var(--sign-in-inline-inset) - 7px);
+  /* Align the visible title and close glyph with the Google button edges. */
+  margin-inline: -1px -11px;
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-actions {
   margin-block: auto;
-  margin-inline: var(--sign-in-inline-inset) calc(var(--sign-in-inline-inset) + 4px);
 }
 
 #account-dialog p {
