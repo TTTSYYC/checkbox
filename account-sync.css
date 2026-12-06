@@ -69,7 +69,11 @@ html[data-theme="dark"] .google-sign-in {
   display: flex;
   flex-direction: column;
   min-height: min(286px, calc(100dvh - 40px));
-  padding-block-start: 24px;
+  padding-block-start: 32px;
+}
+
+#account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-top {
+  margin-bottom: 18px;
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-actions {
