@@ -22,11 +22,15 @@
 
 .calendar-heading .account-button[data-signed-in]:has(#account-avatar:not([hidden])) {
   border-width: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 #account-avatar {
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  border-radius: inherit;
+  corner-shape: inherit;
   object-fit: cover;
 }
 
