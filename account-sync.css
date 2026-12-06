@@ -74,8 +74,8 @@ html[data-theme="dark"] .google-sign-in {
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-top {
   margin-bottom: 10px;
-  /* Align the visible title and close glyph with the Google button edges. */
-  margin-inline: -1px -11px;
+  /* Inset the title slightly and align the close glyph with the button edge. */
+  margin-inline: 3px -11px;
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-actions {
