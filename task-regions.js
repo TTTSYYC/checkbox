@@ -14,18 +14,22 @@
   }
   function active(notes,tasks){
     const sections=new Set(tasks.map(sectionOf));
-    return resolve(notes.filter(note=>!isNote(note.id)||sections.has(Number(note.id.slice(12)))),tasks);
+    if(![...sections].some(id=>id>1)){
+      sections.add(0);
+      sections.add(1);
+    }
+    return resolve(notes.filter(note=>!isNote(note.id)||sections.has(Number(note.id.slice(12)))),tasks).filter(region=>sections.has(region.id));
   }
-  function destination(regions,direction,source){
-    const region=regions.find(r=>r.id===source)||regions[0];
-    if(direction==='down')return {row:Math.max(...regions.filter(r=>r.column===region.column).map(r=>r.row))+1,column:region.column};
-    return {row:region.row,column:Math.max(...regions.filter(r=>r.row===region.row).map(r=>r.column))+1};
+  function layoutRows(regions){
+    const rows=[];
+    for(const {id,row,column} of regions){
+      const sections=rows[row]??=[];
+      sections[column]=id;
+    }
+    return Array.from(rows,sections=>sections?Array.from(sections,id=>id??null):[null]);
   }
-  function dropDirection(x,y,bounds,row=bounds,column=bounds){
-    if(!bounds)return null;
-    if(x>=Math.min(row.right,bounds.right)-4&&y>=row.top&&y<=row.bottom)return 'right';
-    if(y>=column.bottom-4&&y<=bounds.bottom+40&&x>=column.left&&x<=column.right)return 'down';
-    return null;
+  function validPosition(position){
+    return !!position&&[position.row,position.column].every(value=>Number.isInteger(value)&&value>=0&&value<=100);
   }
-  root.QuietRegions={validSection,sectionOf,isNote,decode,validNote,resolve,active,destination,dropDirection};if(typeof module!=='undefined')module.exports=root.QuietRegions;
+  root.QuietRegions={validSection,sectionOf,isNote,decode,validNote,resolve,active,layoutRows,validPosition};if(typeof module!=='undefined')module.exports=root.QuietRegions;
 })(typeof window!=='undefined'?window:globalThis);

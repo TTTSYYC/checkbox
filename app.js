@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),now=new Date
 const taipeiToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());let today=taipeiToday();
 let state=cache.state,view=new Date(now.getFullYear(),now.getMonth(),1,12),editing=null,selectedPlant=null,colorTask=null,moving=null,toastTimer,colorTapTimer,confirmCallback,newPlantId=null,cloud=null,taskRenderPending=false;
 let todayFeedbackTimer;
-let taskEditOwner=null;
+let taskEditOwner=null,taskEditSnapshot=null;
 let calendarScroller=null,taskSource='calendar',placementHadDate=false,placementAutomatic=false,placementExplicit=false;
 let calendarDrag=null,calendarTap=null,calendarTapTimer,calendarReadyTimer,calendarGhost=null,calendarRenderPending=false,notesTimer,notesRenderPending=false,notesDirty=false,notesFocusOwner=null;
 const quickDrafts=new Map();
@@ -34,7 +34,7 @@ function createCalendarMonth(month){
   let first=iso(new Date(y,m,1,12));first=addDays(first,-date(first).getDay());const last=iso(new Date(y,m+1,0,12)),monthStart=iso(new Date(y,m,1,12)),weeks=Math.ceil((date(last).getDate()+new Date(y,m,1).getDay())/7);
   for(let w=0;w<weeks;w++){
     const start=addDays(first,w*7),week=document.createElement('div');week.className='week';week.dataset.start=start;week.style.setProperty('--week-start-column',w===0?String(new Date(y,m,1).getDay()):'0');week.style.setProperty('--week-end-gap',w===weeks-1?String(6-date(last).getDay()):'0');const days=document.createElement('div');days.className='day-grid';
-    for(let d=0;d<7;d++){const s=addDays(start,d);if(date(s).getMonth()!==m){const blank=document.createElement('div');blank.className='day empty-day';blank.setAttribute('aria-hidden','true');days.append(blank);continue}const holiday=QuietHolidays.day(s),button=document.createElement('button');button.className='day'+(date(s).getMonth()!==m?' outside':'')+(s===today?' today':'')+([0,6].includes(d)?' weekend-day':'');button.dataset.date=s;button.setAttribute('aria-label',s+(holiday?.name?'，'+holiday.name:'')+(s<today?'，查看當日內容':'，新增事項'));if(s===today)button.setAttribute('aria-current','date');button.innerHTML=`<span class="day-head"><span class="day-number">${date(s).getDate()}</span></span>`;if(holiday?.name){const note=document.createElement('span');note.className='holiday-label';note.textContent=QuietHolidays.shortName(holiday.name);note.title=holiday.name;note.setAttribute('aria-label',holiday.name);button.querySelector('.day-head').append(note);button.classList.add(holiday.isHoliday?'public-holiday':'makeup-day');week.classList.add('has-holiday')}button.addEventListener('click',e=>{if(e.detail===0)openCalendarDate(s,s)});days.append(button)}
+    for(let d=0;d<7;d++){const s=addDays(start,d);if(date(s).getMonth()!==m){const blank=document.createElement('div');blank.className='day empty-day';blank.setAttribute('aria-hidden','true');days.append(blank);continue}const holiday=QuietHolidays.day(s),button=document.createElement('button');button.className='day'+(date(s).getMonth()!==m?' outside':'')+(s===today?' today':'')+([0,6].includes(d)?' weekend-day':'');button.dataset.date=s;button.setAttribute('aria-label',s+(holiday?.name?'，'+holiday.name:'')+'，新增事項');if(s===today)button.setAttribute('aria-current','date');button.innerHTML=`<span class="day-head"><span class="day-number">${date(s).getDate()}</span></span>`;if(holiday?.name){const note=document.createElement('span');note.className='holiday-label';note.textContent=QuietHolidays.shortName(holiday.name);note.title=holiday.name;note.setAttribute('aria-label',holiday.name);button.querySelector('.day-head').append(note);button.classList.add(holiday.isHoliday?'public-holiday':'makeup-day');week.classList.add('has-holiday')}button.addEventListener('click',e=>{if(e.detail===0)openCalendarDate(s,s)});days.append(button)}
     const lines=document.createElement('div');lines.className='week-grid-lines';lines.setAttribute('aria-hidden','true');for(let i=0;i<7;i++){const cell=document.createElement('span'),day=addDays(start,i),inside=date(day).getMonth()===m;cell.className=inside?'current-month-cell':'empty-month-cell';if(inside){if(date(addDays(day,-7)).getMonth()!==m)cell.classList.add('cell-top');if(i===6||date(addDays(day,1)).getMonth()!==m)cell.classList.add('cell-right')}lines.append(cell)}week.append(lines,days);const events=document.createElement('div');events.className='week-events';
     for(const seg of weekSegments(state.tasks,start,monthStart,last)){
       const from=seg.from,to=seg.to;
@@ -61,19 +61,30 @@ function createCard(task){
   const card=document.createElement('div');card.className='task-card'+(task.status===2?' completed':'');card.dataset.id=task.id;
   const check=document.createElement('button');check.className='task-check '+(task?.status===2?'done':task?.color||'gray');check.textContent=task?.status===2?'✓':'';check.disabled=!task;check.setAttribute('aria-label',task?'編輯事項：'+task.title:'編輯事項');check.title='編輯事項；拖曳移動';check.onclick=e=>{if(e.detail!==0&&check.dataset.suppressClick==='1')return;clearTimeout(colorTapTimer);const edit=()=>{const t=state.tasks.find(t=>t.id===card.dataset.id);if(t)openTask(t,'','','todo')};edit()};
   const input=document.createElement('textarea');input.className='task-editor';input.rows=1;input.value=editorText(task);input.setAttribute('aria-label','編輯待辦事項：'+task.title);input.autocomplete='off';input.spellcheck=false;
-  let timer;
-  function commit(showError=false){
+  let timer,composing=false;
+  let savedTitle=task.title,savedStart=task.start,savedEnd=task.end;
+  function commit(finalize=false){
+    if(composing)return false;
     const raw=input.value.trim(),t=state.tasks.find(t=>t.id===card.dataset.id);
     if(!t)return true;
-    if(!raw){state.tasks=state.tasks.filter(x=>x.id!==t.id);card.dataset.id='';check.disabled=true;persist();renderCalendar();return true}
-    const parsed=parseTask(raw,view.getFullYear());if(parsed.error||parsed.title.length>300){input.classList.add('invalid');if(showError)toast(parsed.error||'事項請保持在 300 字以內。');return false}input.classList.remove('invalid');
+    if(!raw){
+      if(finalize){input.value=editorText(t);input.classList.remove('invalid');resizeEditor(input)}
+      return true;
+    }
+    const parsed=parseTask(raw,view.getFullYear());if(parsed.error||parsed.title.length>300){input.classList.add('invalid');if(finalize)toast(parsed.error||'事項請保持在 300 字以內。');return false}input.classList.remove('invalid');
+    if(parsed.title===t.title&&(!parsed.start||(parsed.start===t.start&&parsed.end===t.end)))return true;
+    if(t.title!==savedTitle||parsed.start&&(t.start!==savedStart||t.end!==savedEnd)){if(finalize)toast('這筆事項已在其他地方更新。請保留草稿並重新開啟後再編輯。');return false}
     Object.assign(t,parsed.start?parsed:{title:parsed.title});
+    savedTitle=t.title;savedStart=t.start;savedEnd=t.end;
     const item=state.tasks.find(x=>x.id===card.dataset.id);check.setAttribute('aria-label','編輯事項：'+item.title);updateDateButton(dateButton,item);persist();renderCalendar();return true;
   }
   card.commit=commit;
-  input.addEventListener('input',()=>{resizeEditor(input);clearTimeout(timer);timer=setTimeout(()=>commit(),500)});
+  function scheduleCommit(){clearTimeout(timer);timer=setTimeout(()=>commit(),500)}
+  input.addEventListener('input',e=>{resizeEditor(input);if(!e.isComposing&&!composing)scheduleCommit()});
+  input.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer)});
+  input.addEventListener('compositionend',()=>{composing=false;scheduleCommit()});
   input.addEventListener('blur',()=>{clearTimeout(timer);if(commit(true))setTimeout(()=>renderTasks(),30)});
-  input.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();clearTimeout(timer);if(commit(true)){input.blur();renderTasks(true);$('heading-add').focus()}}if(e.key==='Escape'){const current=state.tasks.find(t=>t.id===card.dataset.id);input.value=current?editorText(current):'';input.blur()}});
+  input.addEventListener('keydown',e=>{if(e.isComposing||composing||e.keyCode===229)return;if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();clearTimeout(timer);if(commit(true)){input.blur();renderTasks(true);$('heading-add').focus()}}if(e.key==='Escape'){const current=state.tasks.find(t=>t.id===card.dataset.id);input.value=current?editorText(current):'';input.blur()}});
   const dateButton=document.createElement('button');dateButton.className='task-date';updateDateButton(dateButton,task);dateButton.onclick=()=>{const t=state.tasks.find(t=>t.id===card.dataset.id);if(t)openTask(t,'','','todo')};
   const textField=document.createElement('div');textField.className='task-text-field';
   const touchGuard=document.createElement('span');touchGuard.className='task-text-guard';touchGuard.setAttribute('aria-hidden','true');
@@ -102,25 +113,28 @@ function taskRegions(){return QuietRegions.active(state.notes||[],groups().flatM
 function renderTasks(force=false){
   if(taskDrag||calendarDrag||QuietPanels.isDragging()||(!force&&(document.activeElement?.classList.contains('task-editor')||document.activeElement?.classList.contains('task-quick-input')))){taskRenderPending=true;return}
   taskRenderPending=false;
-  const board=$('task-list'),regions=taskRegions(),layoutRows=new Map(),rows=groups();
-  const columns=[...new Set(regions.map(region=>region.column))].sort((a,b)=>a-b);
-  const firstRowColumns=regions.filter(region=>region.row===0).map(region=>region.column);
-  for(const region of regions){
-    if(!layoutRows.has(region.row))layoutRows.set(region.row,Array(region.row===0?firstRowColumns.length:columns.length).fill(null));
-    const rowColumns=region.row===0?firstRowColumns:columns;
-    layoutRows.get(region.row)[rowColumns.indexOf(region.column)]=region.id;
-  }
+  const board=$('task-list'),regions=taskRegions(),rows=groups();
   board.replaceChildren();
-  const rowElements=new Map();
-  for(const [id,sections] of layoutRows){
+  const rowElements=[];
+  for(const [id,sections] of QuietRegions.layoutRows(regions).entries()){
     const row=QuietPanels.createRow(sections);
-    rowElements.set(id,row);
+    row.classList.toggle('empty-task-region-row',sections.every(section=>section===null));
+    for(const [column,section] of sections.entries()){
+      if(section!==null)continue;
+      const empty=document.createElement('div');
+      empty.className='task-empty-cell';
+      empty.dataset.regionColumn=column;
+      empty.style.gridColumn=String(column*2+1);
+      empty.setAttribute('aria-hidden','true');
+      row.append(empty);
+    }
+    rowElements[id]=row;
     board.append(row);
   }
   for(const [index,region] of regions.entries()){
-    const section=region.id,panel=document.createElement('div');panel.className='task-panel';panel.dataset.section=section;panel.dataset.regionColumn=region.column;panel.style.gridColumn=String(layoutRows.get(region.row).indexOf(section)*2+1);panel.setAttribute('role','group');panel.setAttribute('aria-label',index===0?'第一區待辦事項':index===1?'第二區待辦事項':'第 '+(index+1)+' 區待辦事項');
+    const section=region.id,panel=document.createElement('div');panel.className='task-panel';panel.dataset.section=section;panel.dataset.regionColumn=region.column;panel.style.gridColumn=String(region.column*2+1);panel.setAttribute('role','group');panel.setAttribute('aria-label',index===0?'第一區待辦事項':index===1?'第二區待辦事項':'第 '+(index+1)+' 區待辦事項');
     for(const group of rows.filter(r=>r.section===section)){const line=document.createElement('div');line.className='task-line';line.dataset.row=group.id;line.style.setProperty('--filled-columns',1);for(const t of group.tasks)line.append(createCard(t));panel.append(line)}
-    const quick=createQuickAdd(section);if(index>1)quick.querySelector('textarea').setAttribute('aria-label','在第 '+(index+1)+' 區底部新增待辦事項');panel.append(quick);rowElements.get(region.row).append(panel);
+    const quick=createQuickAdd(section);if(index>1)quick.querySelector('textarea').setAttribute('aria-label','在第 '+(index+1)+' 區底部新增待辦事項');panel.append(quick);rowElements[region.row].append(panel);
   }
 }
 document.addEventListener('panel-resize-end',()=>{if(taskRenderPending)renderTasks()});
@@ -132,22 +146,41 @@ function moveTask(id,targetId,mode,dropSection){
   else{const index=rows.findIndex(r=>r.id===target.id);if(index<0)return;const rank=rows[index].rank,before=mode==='before',neighbor=rows[index+(before?-1:1)]?.rank;source.pos={row:uid(),rank:neighbor===undefined?rank+(before?-1024:1024):(rank+neighbor)/2,col:0,section}}
   persist();renderTasks(true);
 }
-function createTaskRegion(id,direction){
-  const task=state.tasks.find(t=>t.id===id);if(!task)return;const regions=taskRegions(),position=QuietRegions.destination(regions,direction,taskSection(task));if(position.row>100||position.column>100)return;
-  let section;do{section=Number.parseInt(uid().replaceAll('-','').slice(0,12),16)+2}while(regions.some(r=>r.id===section));if(!Number.isSafeInteger(section))return;
-  state.notes.push({id:'task-region:'+section,text:JSON.stringify(position)});task.pos={row:uid(),rank:0,col:0,section};if(task.hidden)task.hidden=false;persist();renderTasks(true);
+function placeTaskInCell(id,position){
+  if(!QuietRegions.validPosition(position)||!state.tasks.some(task=>task.id===id))return;
+  const {row,column}=position;
+  let section=taskRegions().find(region=>region.row===row&&region.column===column)?.id;
+  if(section===undefined&&row===0&&column<=1)section=column;
+  if(section===undefined){
+    const saved=state.notes.find(note=>{
+      if(!QuietRegions.validNote(note))return false;
+      const cell=QuietRegions.decode(note.text);
+      return cell.row===row&&cell.column===column;
+    });
+    if(saved)section=Number(saved.id.slice('task-region:'.length));
+    else{
+      do{section=Number.parseInt(uid().replaceAll('-','').slice(0,12),16)+2}while(state.notes.some(note=>note.id==='task-region:'+section)||state.tasks.some(task=>taskSection(task)===section));
+      state.notes.push({id:'task-region:'+section,text:JSON.stringify({row,column})});
+    }
+  }
+  moveTask(id,null,'after',section);
   requestAnimationFrame(()=>document.querySelector('.task-panel[data-section="'+section+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'}));
 }
 function todoDropTarget(x,y,sourceId){
-  const board=$('task-list'),area=board.closest('.todo-section'),bounds=area.getBoundingClientRect();if(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return null;
-  const hit=document.elementFromPoint(x,y);let panel=hit?.closest('.task-panel');
-  if(!panel){let nearest=Infinity;for(const candidate of board.querySelectorAll('.task-panel')){const r=candidate.getBoundingClientRect(),distance=(x-Math.max(r.left,Math.min(x,r.right)))**2+(y-Math.max(r.top,Math.min(y,r.bottom)))**2;if(distance<nearest){nearest=distance;panel=candidate}}}
+  const board=$('task-list');
+  const slot=window.QuietTaskGrid.target(board,x,y);
+  if(slot)return {position:{row:slot.row,column:slot.column}};
+  const hit=document.elementFromPoint(x,y);
+  const panel=hit?.closest('.task-panel');
+  if(panel&&!board.contains(panel))return null;
+  if(hit?.closest('.task-card')?.dataset.id===sourceId)return null;
   if(!panel)return null;const cards=[...panel.querySelectorAll('.task-card')].filter(card=>card.dataset.id!==sourceId);
   for(const card of cards){const r=card.getBoundingClientRect();if(y<r.top+r.height/2)return {section:Number(panel.dataset.section),target:card.dataset.id,mode:'before',panel,node:card}}
   const card=cards.at(-1);return {section:Number(panel.dataset.section),target:card?.dataset.id||null,mode:'after',panel,node:card||null};
 }
-function paintTodoDrop(drop){$('task-list').closest('.todo-section').classList.add('calendar-transfer-target');if(drop.node)drop.node.classList.add('drop-'+drop.mode);else drop.panel.classList.add('drop-panel')}
-function placeCalendarInTodo(id,drop){const task=state.tasks.find(t=>t.id===id);if(!task)return;task.hidden=false;task.calendarVisible=true;if(task.status===2)task.showCompleted=true;moveTask(id,drop.target,drop.mode,drop.section);renderCalendar()}
+function paintTodoDrop(drop){if(drop.node)drop.node.classList.add('drop-'+drop.mode);else drop.panel?.classList.add('drop-panel')}
+function placeTaskInTodo(id,drop){if(drop.position)placeTaskInCell(id,drop.position);else moveTask(id,drop.target,drop.mode,drop.section)}
+function placeCalendarInTodo(id,drop){const task=state.tasks.find(t=>t.id===id);if(!task)return;task.hidden=false;task.calendarVisible=true;if(task.status===2)task.showCompleted=true;placeTaskInTodo(id,drop);renderCalendar()}
 function placeTodoOnCalendar(id,day,targetId,mode){const task=state.tasks.find(t=>t.id===id),fields=task&&QuietCrossPlacement.calendarFields(task,day,today);if(!fields)return;Object.assign(task,fields);if(targetId)placeCalendarTask(id,targetId,mode,true);persist();renderCalendar();renderTasks(true)}
 let taskDrag=null,handleTap=null,handleReadyTimer,ghost=null;
 function attachTaskDrag(handle,card){
@@ -157,51 +190,120 @@ function attachTaskDrag(handle,card){
     if(e.pointerType==='touch')return;
     e.preventDefault();card.querySelector('textarea').blur();taskDrag={id:card.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,active:false,target:null,section:null,mode:'after',handle};handle.setPointerCapture(e.pointerId);
   });
-  handle.addEventListener('keydown',e=>{if(!card.dataset.id)return;if(e.altKey&&['ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();createTaskRegion(card.dataset.id,e.key==='ArrowRight'?'right':'down');return}if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const current=state.tasks.find(t=>t.id===card.dataset.id);if(current?.hidden)return;const section=taskSection(current),list=groups().filter(r=>r.section===section).flatMap(r=>r.tasks),index=list.findIndex(t=>t.id===card.dataset.id);if(e.key==='ArrowUp'&&index>0)moveTask(card.dataset.id,list[index-1].id,'before');else if(e.key==='ArrowDown'&&index<list.length-1)moveTask(card.dataset.id,list[index+1].id,'after')});
+  handle.addEventListener('keydown',event=>{
+    const task=state.tasks.find(item=>item.id===card.dataset.id);
+    if(!task)return;
+    if(event.altKey&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(event.key)){
+      const regions=taskRegions();
+      if(matchMedia('(max-width:759px)').matches){
+        if(event.key==='ArrowDown'){
+          event.preventDefault();
+          placeTaskInCell(task.id,{row:Math.max(...regions.map(region=>region.row))+1,column:0});
+        }
+        return;
+      }
+      const current=regions.find(region=>region.id===taskSection(task));
+      if(!current)return;
+      event.preventDefault();
+      const rowStep=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
+      const columnStep=event.key==='ArrowRight'||(event.key==='ArrowDown'&&event.shiftKey)?1:event.key==='ArrowLeft'?-1:0;
+      placeTaskInCell(task.id,{row:current.row+rowStep,column:current.column+columnStep});
+      return;
+    }
+    if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+    event.preventDefault();
+    const list=groups().filter(group=>group.section===taskSection(task)).flatMap(group=>group.tasks);
+    const index=list.findIndex(item=>item.id===task.id);
+    const up=event.key==='ArrowUp',neighbor=list[index+(up?-1:1)];
+    if(neighbor)moveTask(task.id,neighbor.id,up?'before':'after');
+  });
 }
-function clearDrop(){const area=$('task-list').closest('.todo-section');delete area.dataset.regionDrop;area.classList.remove('calendar-transfer-target');document.querySelectorAll('.drop-before,.drop-after,.drop-right,.drop-panel,.drop-hidden').forEach(c=>c.classList.remove('drop-before','drop-after','drop-right','drop-panel','drop-hidden'))}
-function cancelTaskDrag(){clearDrop();clearCalendarDrop();window.QuietDragScroll?.stop();ghost?.remove();ghost=null;taskDrag?.handle.classList.remove('touch-ready');taskDrag=null;if(calendarRenderPending)renderCalendar();if(taskRenderPending)requestAnimationFrame(()=>{if(taskRenderPending)renderTasks()})}
-function taskRegionDrop(x,y,handle,area){
-  const bounds=area.getBoundingClientRect();
-  const panel=handle.closest?.('.task-panel');
-  if(!panel||window.matchMedia?.('(max-width:759px)').matches)return QuietRegions.dropDirection(x,y,bounds);
-
-  const row=panel.closest('.task-region-row');
-  const rightmost=row.querySelector('.task-panel:last-child').getBoundingClientRect();
-  const columnPanels=area.querySelectorAll('.task-panel[data-region-column="'+panel.dataset.regionColumn+'"]');
-  const bottommost=[...columnPanels].at(-1).getBoundingClientRect();
-  const rowEdge={top:rightmost.top,bottom:rightmost.bottom,right:rightmost.right};
-  const columnEdge={left:bottommost.left,right:bottommost.right,bottom:bottommost.bottom+8};
-  const direction=QuietRegions.dropDirection(x,y,bounds,rowEdge,columnEdge);
-  if(direction==='right'){
-    area.style.setProperty('--region-drop-x',Math.min(rightmost.right-bounds.left+3,bounds.width-22)+'px');
-    area.style.setProperty('--region-drop-y',rightmost.top-bounds.top+'px');
-    area.style.setProperty('--region-drop-size',rightmost.height+'px');
-  }else if(direction==='down'){
-    area.style.setProperty('--region-drop-x',Math.max(0,bottommost.left-bounds.left)+'px');
-    area.style.setProperty('--region-drop-y',bottommost.bottom-bounds.top+8+'px');
-    area.style.setProperty('--region-drop-size',Math.max(0,Math.min(bounds.right,bottommost.right)-Math.max(bounds.left,bottommost.left))+'px');
+function clearDrop(hideGuides=true){
+  if(hideGuides)window.QuietTaskGrid?.clear();
+  document.querySelectorAll('.drop-before,.drop-after,.drop-panel').forEach(node=>node.classList.remove('drop-before','drop-after','drop-panel'));
+}
+function cancelTaskDrag(){
+  clearDrop();clearCalendarDrop();window.QuietDragScroll?.stop();
+  ghost?.remove();ghost=null;
+  taskDrag?.lift?.card.classList.remove('touch-drag-source');
+  taskDrag?.handle.classList.remove('touch-ready');taskDrag=null;
+  if(calendarRenderPending)renderCalendar();
+  if(taskRenderPending)requestAnimationFrame(()=>{if(taskRenderPending)renderTasks()});
+}
+function positionDragPreview(preview,x,y,touch,offsetX=null){
+  if(!touch){
+    preview.style.left=(x+12)+'px';
+    preview.style.top=(y+10)+'px';
+    return;
   }
-  return direction;
+  const width=preview.offsetWidth,height=preview.offsetHeight;
+  const left=Math.max(8,Math.min(innerWidth-width-8,x-(offsetX??width/2)));
+  preview.style.left=left+'px';
+  preview.style.top=Math.max(6,y-height-24)+'px';
 }
-function moveTaskPointer(e){
-  if(!taskDrag||taskDrag.pointer!==e.pointerId)return;e.preventDefault();
-  if(!taskDrag.active&&Math.hypot(e.clientX-taskDrag.x,e.clientY-taskDrag.y)<6)return;
-  if(!taskDrag.active){taskDrag.active=true;ghost=document.createElement('div');ghost.className='task-drag-ghost';ghost.textContent=state.tasks.find(t=>t.id===taskDrag.id)?.title||'';document.body.append(ghost)}
-  ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+10)+'px';clearDrop();clearCalendarDrop();if(!e.fromAutoScroll)window.QuietDragScroll?.track(e,moveTaskPointer,()=>!!taskDrag?.active);
-  const calendarDay=dayAt(e.clientX,e.clientY);taskDrag.calendarDate=calendarDay;taskDrag.calendarTarget=null;if(calendarDay){const placement=calendarDropTarget(calendarDay,e.clientY,taskDrag.id);taskDrag.extend=null;taskDrag.target=null;taskDrag.section=null;taskDrag.calendarTarget=placement?.id||null;taskDrag.calendarMode=placement?.mode||'after';$('calendar').querySelector('[data-date="'+calendarDay+'"]')?.classList.add('calendar-drop-date');if(placement)showCalendarInsertion(placement,calendarDay);ghost.textContent=calendarDay+' '+(state.tasks.find(t=>t.id===taskDrag.id)?.title||'');return}
-  const element=document.elementFromPoint(e.clientX,e.clientY),target=element?.closest('.task-card'),panel=element?.closest('.task-panel');
-  const area=$('task-list').closest('.todo-section');
-  const direction=panel?null:taskRegionDrop(e.clientX,e.clientY,taskDrag.handle,area);
-  taskDrag.extend=direction;
-  if(direction){area.dataset.regionDrop=direction;ghost.textContent=direction==='right'?'新增右側區域':'新增下方區域';taskDrag.target=null;taskDrag.section=null;return}
-  ghost.textContent=state.tasks.find(t=>t.id===taskDrag.id)?.title||'';
-  taskDrag.target=target?.dataset.id||null;taskDrag.section=panel?Number(panel.dataset.section):null;
-  if(target&&target.dataset.id!==taskDrag.id){const r=target.getBoundingClientRect();taskDrag.mode=e.clientY<r.top+r.height/2?'before':'after';target.classList.add('drop-'+taskDrag.mode)}else if(panel&&!target){panel.classList.add('drop-panel');taskDrag.mode='after'}
+function beginTaskTouchDrag(card,x,y){
+  const task=state.tasks.find(item=>item.id===card.dataset.id),handle=card.querySelector('.task-check');
+  if(!task||!handle)return false;
+  const rect=card.getBoundingClientRect(),width=Math.min(rect.width,innerWidth-16);
+  const label=document.createElement('span'),mark=document.createElement('span');
+  label.className='task-drag-lifted-title';label.textContent=task.title;
+  mark.className=handle.className;mark.textContent=handle.textContent;
+  ghost=document.createElement('div');ghost.className='task-drag-ghost task-drag-lifted';
+  ghost.style.width=width+'px';ghost.setAttribute('aria-hidden','true');ghost.append(mark,label);
+  taskDrag={id:task.id,pointer:'touch',x,y,active:false,handle,lift:{card,label,offsetX:x-rect.left}};
+  card.classList.add('touch-drag-source');
+  document.body.append(ghost);
+  positionDragPreview(ghost,x,y,true,taskDrag.lift.offsetX);
+  return true;
+}
+function moveTaskPointer(event){
+  if(!taskDrag||taskDrag.pointer!==event.pointerId)return;
+  event.preventDefault();
+  if(!taskDrag.active&&Math.hypot(event.clientX-taskDrag.x,event.clientY-taskDrag.y)<6)return;
+  const title=state.tasks.find(task=>task.id===taskDrag.id)?.title||'';
+  if(!taskDrag.active){
+    taskDrag.active=true;
+    if(!ghost){
+      ghost=document.createElement('div');
+      ghost.className='task-drag-ghost';
+      document.body.append(ghost);
+    }
+  }
+  const label=taskDrag.lift?.label||ghost;
+  label.textContent=title;
+  clearDrop(false);
+  clearCalendarDrop();
+  if(!event.fromAutoScroll)window.QuietDragScroll?.track(event,moveTaskPointer,()=>!!taskDrag?.active);
 
+  const day=dayAt(event.clientX,event.clientY);
+  taskDrag.calendarDate=day;
+  taskDrag.todo=null;
+  if(day){
+    window.QuietTaskGrid?.clear();
+    const placement=calendarDropTarget(day,event.clientY,taskDrag.id);
+    taskDrag.calendarTarget=placement?.id||null;
+    taskDrag.calendarMode=placement?.mode||'after';
+    $('calendar').querySelector('[data-date="'+day+'"]')?.classList.add('calendar-drop-date');
+    if(placement)showCalendarInsertion(placement,day);
+    label.textContent=day+' '+title;
+    positionDragPreview(ghost,event.clientX,event.clientY,event.pointerId==='touch',taskDrag.lift?.offsetX);
+    return;
+  }
+  const drop=todoDropTarget(event.clientX,event.clientY,taskDrag.id);
+  taskDrag.todo=drop;
+  if(drop)paintTodoDrop(drop);
+  positionDragPreview(ghost,event.clientX,event.clientY,event.pointerId==='touch',taskDrag.lift?.offsetX);
 }
 document.addEventListener('pointermove',moveTaskPointer,{passive:false});
-function finishTaskPointer(e){if(!taskDrag||taskDrag.pointer!==e.pointerId)return;const drag=taskDrag;if(drag.active)drag.handle.dataset.suppressClick='1';cancelTaskDrag();if(drag.active&&drag.calendarDate)placeTodoOnCalendar(drag.id,drag.calendarDate,drag.calendarTarget,drag.calendarMode);else if(drag.active&&drag.extend)createTaskRegion(drag.id,drag.extend);else if(drag.active&&drag.section!==null)moveTask(drag.id,drag.target,drag.mode,drag.section)}
+function finishTaskPointer(event){
+  if(!taskDrag||taskDrag.pointer!==event.pointerId)return;
+  if(taskDrag.active&&Number.isFinite(event.clientX)&&Number.isFinite(event.clientY))moveTaskPointer(event);
+  const drag=taskDrag;
+  if(drag.active)drag.handle.dataset.suppressClick='1';
+  cancelTaskDrag();
+  if(drag.active&&drag.calendarDate)placeTodoOnCalendar(drag.id,drag.calendarDate,drag.calendarTarget,drag.calendarMode);
+  else if(drag.active&&drag.todo)placeTaskInTodo(drag.id,drag.todo);
+}
 document.addEventListener('pointerup',finishTaskPointer);
 document.addEventListener('pointercancel',()=>{if(taskDrag?.pointer!=='touch')cancelTaskDrag()});document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelTaskDrag()});
 function openColors(id){const t=state.tasks.find(t=>t.id===id);if(!t)return;colorTask=id;document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===(t.status===2?'done':t.color))));$('color-dialog').showModal()}
@@ -223,7 +325,32 @@ function showCalendarInsertion(placement,day){
   line.className='calendar-insertion-line';line.setAttribute('aria-hidden','true');line.style.left=(column.left-bounds.left+4)+'px';line.style.width=Math.max(0,column.width-8)+'px';line.style.top=((placement.mode==='before'?rect.top-gap/2:rect.top+rect.height+gap/2)-bounds.top-1)+'px';week.append(line);
 }
 function clearCalendarDrop(){document.querySelectorAll('.calendar-insertion-line').forEach(line=>line.remove());document.querySelectorAll('.calendar-drop-before,.calendar-drop-after,.calendar-drop-date').forEach(b=>b.classList.remove('calendar-drop-before','calendar-drop-after','calendar-drop-date'))}
-function cancelCalendarDrag(){clearCalendarDrop();clearDrop();window.QuietDragScroll?.stop();calendarGhost?.remove();calendarGhost=null;calendarDrag?.handle.classList.remove('calendar-touch-ready');calendarDrag=null;if(calendarRenderPending)renderCalendar();if(taskRenderPending)requestAnimationFrame(()=>{if(taskRenderPending)renderTasks()})}
+function cancelCalendarDrag(){
+  clearCalendarDrop();clearDrop();window.QuietDragScroll?.stop();
+  calendarGhost?.remove();calendarGhost=null;
+  calendarDrag?.source?.classList.remove('touch-drag-source');
+  calendarDrag?.handle.classList.remove('calendar-touch-ready');calendarDrag=null;
+  if(calendarRenderPending)renderCalendar();
+  if(taskRenderPending)requestAnimationFrame(()=>{if(taskRenderPending)renderTasks()});
+}
+function createCalendarDragPreview(title){
+  const preview=document.createElement('div');
+  preview.className='task-drag-ghost';
+  preview.setAttribute('aria-hidden','true');
+  preview.textContent=title;
+  document.body.append(preview);
+  return preview;
+}
+function beginCalendarTouchDrag(handle,x,y){
+  const event=handle.closest('.calendar-event');
+  const task=state.tasks.find(item=>item.id===event?.dataset.id);
+  if(!task)return false;
+  calendarDrag={id:task.id,pointer:'touch',x,y,active:false,grabbed:dayAt(x,y),mode:'before',handle,source:event};
+  calendarGhost=createCalendarDragPreview(task.title);
+  event.classList.add('touch-drag-source');
+  positionDragPreview(calendarGhost,x,y,true);
+  return true;
+}
 function attachCalendarDrag(handle,event){
   handle.addEventListener('pointerdown',e=>{
     if(e.button!==0)return;clearTimeout(calendarTapTimer);handle.dataset.suppressClick='0';handle.dataset.pointerType=e.pointerType;
@@ -234,13 +361,23 @@ function attachCalendarDrag(handle,event){
 }
 function moveCalendarPointer(e){
   if(!calendarDrag||calendarDrag.pointer!==e.pointerId)return;if(!calendarDrag.active&&Math.hypot(e.clientX-calendarDrag.x,e.clientY-calendarDrag.y)<6)return;e.preventDefault();
-  if(!calendarDrag.active){calendarDrag.active=true;calendarGhost=document.createElement('div');calendarGhost.className='task-drag-ghost';calendarGhost.textContent=state.tasks.find(t=>t.id===calendarDrag.id)?.title||'';document.body.append(calendarGhost)}
-  calendarGhost.style.left=(e.clientX+12)+'px';calendarGhost.style.top=(e.clientY+10)+'px';clearCalendarDrop();clearDrop();if(!e.fromAutoScroll)window.QuietDragScroll?.track(e,moveCalendarPointer,()=>!!calendarDrag?.active);
-  const todo=todoDropTarget(e.clientX,e.clientY,calendarDrag.id);calendarDrag.todo=todo;if(todo){calendarDrag.date=null;calendarDrag.target=null;paintTodoDrop(todo);calendarGhost.textContent='待辦事項 '+(state.tasks.find(t=>t.id===calendarDrag.id)?.title||'');return}
+  const title=state.tasks.find(task=>task.id===calendarDrag.id)?.title||'';
+  if(!calendarDrag.active){
+    calendarDrag.active=true;
+    calendarGhost??=createCalendarDragPreview(title);
+  }
+  clearCalendarDrop();clearDrop(false);if(!e.fromAutoScroll)window.QuietDragScroll?.track(e,moveCalendarPointer,()=>!!calendarDrag?.active);
+  const todo=todoDropTarget(e.clientX,e.clientY,calendarDrag.id);calendarDrag.todo=todo;
+  if(todo){
+    calendarDrag.date=null;calendarDrag.target=null;paintTodoDrop(todo);calendarGhost.textContent='待辦事項 '+title;
+    positionDragPreview(calendarGhost,e.clientX,e.clientY,e.pointerId==='touch');
+    return;
+  }
   const dropDate=dayAt(e.clientX,e.clientY),placement=calendarDropTarget(dropDate,e.clientY);calendarDrag.date=dropDate&&dropDate!==calendarDrag.grabbed?dropDate:null;calendarDrag.target=placement?.id||null;
-  if(calendarDrag.date){$('calendar').querySelector('[data-date="'+calendarDrag.date+'"]')?.classList.add('calendar-drop-date');calendarGhost.textContent=calendarDrag.date+' '+(state.tasks.find(t=>t.id===calendarDrag.id)?.title||'')}
+  if(calendarDrag.date)$('calendar').querySelector('[data-date="'+calendarDrag.date+'"]')?.classList.add('calendar-drop-date');
   if(placement){calendarDrag.mode=placement.mode;showCalendarInsertion(placement,dropDate)}
-
+  calendarGhost.textContent=calendarDrag.date?calendarDrag.date+' '+title:title;
+  positionDragPreview(calendarGhost,e.clientX,e.clientY,e.pointerId==='touch');
 }
 document.addEventListener('pointermove',moveCalendarPointer,{passive:false});
 function finishCalendarPointer(e){if(!calendarDrag||calendarDrag.pointer!==e.pointerId)return;const drag=calendarDrag;if(drag.active)drag.handle.dataset.suppressClick='1';cancelCalendarDrag();if(drag.active&&drag.todo)placeCalendarInTodo(drag.id,drag.todo);else if(drag.active&&drag.date)rescheduleCalendarTask(drag.id,drag.grabbed,drag.date,drag.target,drag.mode);else if(drag.active&&drag.target)moveCalendarTask(drag.id,drag.target,drag.mode)}
@@ -249,8 +386,9 @@ document.addEventListener('pointercancel',()=>{if(calendarDrag?.pointer!=='touch
 document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{const t=state.tasks.find(t=>t.id===colorTask);$('color-dialog').close();if(!t)return;if(b.dataset.color==='done')completeTask(t);else{t.color=b.dataset.color;t.status=0;persist();render()}});
 function completeTask(t){if(t.status===2)return;const next=QuietTaskRules.next(t,today);t.color='white';t.status=2;t.showCompleted=false;t.completedAt=Date.now();if(next&&!state.tasks.some(item=>item.id===next.id)){next.createdAt=Date.now();next.pos={row:next.id,rank:firstRank(0),col:0,section:0};state.tasks.push(next)}persist();render()}
 function openTask(task,start='',end='',source='calendar'){
-  if(task===undefined){toast('此事項已變更，請重新選取。');return}if(task&&!state.tasks.some(t=>t.id===task.id)){toast('此事項已變更，請重新選取。');return}taskEditOwner=cloud?.owner||null;taskSource=source;editing=task?.id||null;setTaskTone(task?.status===2?'done':task?.color||'white');visibilityChoice.setOptions(source==='todo'?['todo','both','calendar']:task?['calendar','both','todo']:['calendar','both']);$('visibility-both').textContent=source==='todo'?'待辦與月曆':'月曆與待辦';$('task-title').value=task?.title||'';$('task-start').value=task?.start||start;$('task-end').value=task?.end||end;$('task-error').textContent='';$('delete-task').hidden=!editing;$('complete-task').hidden=!editing;$('complete-task').disabled=task?.status===2;$('cancel-task').hidden=!!editing;$('task-dialog-title').textContent=editing?'編輯事項':'新增事項';$('save-task').textContent=editing?'儲存變更':'加入待辦';visibilityChoice.set(task?placementOf(task):source==='calendar'?'calendar':'todo');sectionChoice.set(String(taskSection(task)));placementHadDate=!!($('task-start').value||$('task-end').value);placementAutomatic=false;placementExplicit=false;updatePlacementFields();syncDateDisplays();QuietContent.load(task);if(!$('task-dialog').open)$('task-dialog').showModal();requestAnimationFrame(()=>QuietContent.resize($('task-title')));$('task-title').focus();
+  if(task===undefined){toast('此事項已變更，請重新選取。');return}if(task&&!state.tasks.some(t=>t.id===task.id)){toast('此事項已變更，請重新選取。');return}taskEditOwner=cloud?.owner||null;taskEditSnapshot=taskEditorSnapshot(task);taskSource=source;editing=task?.id||null;setTaskTone(task?.status===2?'done':task?.color||'white');visibilityChoice.setOptions(source==='todo'?['todo','both','calendar']:task?['calendar','both','todo']:['calendar','both']);$('visibility-both').textContent=source==='todo'?'待辦與月曆':'月曆與待辦';$('task-title').value=task?.title||'';$('task-start').value=task?.start||start;$('task-end').value=task?.end||end;$('task-error').textContent='';$('delete-task').hidden=!editing;$('complete-task').hidden=!editing;$('complete-task').disabled=task?.status===2;$('cancel-task').hidden=!!editing;$('task-dialog-title').textContent=editing?'編輯事項':'新增事項';$('save-task').textContent=editing?'儲存變更':'加入待辦';visibilityChoice.set(task?placementOf(task):source==='calendar'?'calendar':'todo');sectionChoice.set(String(taskSection(task)));placementHadDate=!!($('task-start').value||$('task-end').value);placementAutomatic=false;placementExplicit=false;updatePlacementFields();syncDateDisplays();QuietContent.load(task);if(!$('task-dialog').open)$('task-dialog').showModal();requestAnimationFrame(()=>QuietContent.resize($('task-title')));$('task-title').focus();
 }
+function taskEditorSnapshot(task){return JSON.stringify(task&&['title','content','start','end','status','color','hidden','calendarVisible','repeat','repeatSeries','repeatStep','repeatStart','repeatEnd'].map(key=>task[key]))}
 function syncDateDisplays(){for(const id of ['task-start','task-end'])$(id+'-display').textContent=$(id).value?$(id).value.replaceAll('-','/'):'年／月／日';window.QuietDatePicker?.refresh?.()}
 function updatePlacementFields(){
   const todoOnly=$('task-visibility').value==='todo';
@@ -272,6 +410,7 @@ $('task-form').addEventListener('submit',e=>{
   if(start&&!end)end=start;if(end&&!start)start=end;if((start&&(!valid(start)||!valid(end)))||end<start){$('task-error').textContent='結束日期不能早於開始日期。';return}if(mode==='calendar'&&!start){$('task-error').textContent='只在月曆顯示的事項，請先選擇日期。';return}
   const repeat=mode==='todo'?'none':$('task-repeat').value;if(repeat!=='none'&&!start){$('task-error').textContent='重複事項請先選擇日期。';return}
   const original=editing?state.tasks.find(t=>t.id===editing):null;if(editing&&!original){$('task-error').textContent='此事項已移除，請重新新增。';return}
+  if(editing&&taskEditSnapshot!==taskEditorSnapshot(original)){$('task-error').textContent='這筆事項已在其他地方更新。請保留草稿並重新開啟後再編輯。';return}
   const repeatChanged=repeat!==(original?.repeat||'none')||start!==(original?.start||'')||end!==(original?.end||'');
   const repeatFields=repeat==='none'?{repeat:'none',repeatSeries:'',repeatStep:0,repeatStart:'',repeatEnd:''}:repeatChanged||!original?.repeatSeries?{repeat,repeatSeries:uid(),repeatStep:0,repeatStart:start,repeatEnd:end}:{repeat,repeatSeries:original.repeatSeries,repeatStep:original.repeatStep||0,repeatStart:original.repeatStart,repeatEnd:original.repeatEnd};
   const tone=$('task-tone').value,finishing=tone==='done';let savedTask=null;const data={title,start,end,...(start&&(!original||start!==original.start||end!==original.end)?{rollAfter:today}:{}),content:$('task-content').value,...repeatFields,color:tone==='done'?'white':tone,...placementFields(mode)};if(editing){const t=state.tasks.find(t=>t.id===editing);if(t){Object.assign(t,data);savedTask=t;if(!finishing&&t.status===2)t.status=0;if(taskSection(t)!==section)t.pos={row:uid(),rank:firstRank(section),col:0,section}}persist();render()}else savedTask=addTask(data,taskSource,section);$('task-dialog').close();if(finishing&&savedTask)completeTask(savedTask)
@@ -285,21 +424,20 @@ function freeSlot(){const used=new Set(state.plants.map(p=>p.slot));let i=0;whil
 function renderGarden(){$('plant-tray').hidden=true}
 function openPlant(p){
   selectedPlant=p.id;$('plant-preview').innerHTML=art(p.type);$('plant-title').textContent=names[p.type];const ingredient=QuietRewards.INGREDIENTS.includes(p.type),kinds=new Set(state.plants.map(x=>x.type)),total=state.plants.filter(x=>x.type==='meal').length;
-  $('plant-desc').hidden=false;$('plant-desc').textContent=ingredient?`已收集 ${QuietRewards.INGREDIENTS.filter(t=>kinds.has(t)).length} / 7 種食材`:p.type==='meal'?`已收集 ${total} 個單人吃飯表情`:p.type==='meal2'?'兩個人一起開心吃飯':p.type==='meal3'?'三個人一起開心吃飯':'正在換算原本的收集獎勵。';
+  $('plant-desc').hidden=['meal2','meal3'].includes(p.type);$('plant-desc').textContent=ingredient?`已收集 ${QuietRewards.INGREDIENTS.filter(t=>kinds.has(t)).length} / 7 種食材`:p.type==='meal'?`已收集 ${total} 個單人吃飯表情`:'正在換算原本的收集獎勵。';
   $('recipe-preview').hidden=!ingredient;$('recipe-preview').replaceChildren();if(ingredient)for(const type of QuietRewards.INGREDIENTS){const icon=document.createElement('span');icon.className=kinds.has(type)?'':'missing';icon.innerHTML=art(type);icon.title=names[type];icon.setAttribute('aria-label',names[type]+(kinds.has(type)?'，已收集':'，尚未收集'));$('recipe-preview').append(icon)}
   $('upgrade-plant').hidden=!ingredient;$('upgrade-plant').disabled=!QuietRewards.plan(state.plants,'meal',p.id);$('upgrade-plant').textContent='七種食材合併成開心吃飯';
-  $('combine-two').hidden=p.type!=='meal';$('combine-two').disabled=total<2;$('combine-three').hidden=p.type!=='meal';$('combine-three').disabled=total<3;
   if(!$('plant-dialog').open)$('plant-dialog').showModal();
 }
-function combineReward(recipe){const chosen=selectedPlant,plan=QuietRewards.plan(state.plants,recipe,chosen);if(!plan)return;$('plant-dialog').close();const description=recipe==='meal'?'使用米飯、雞蛋、水蓮、雞肉、烏龍麵、香菇、鮭魚各一份。':`使用 ${recipe==='meal2'?2:3} 個單人吃飯表情。`;askConfirm('核定合併？',description,'核定合併',()=>{const current=QuietRewards.plan(state.plants,recipe,chosen);if(!current){toast('收集內容已變更，請重新選擇。');return}const op={opId:uid(),action:'combine',id:uid(),recipe,slot:current.slot,sources:current.sources};state.plants=state.plants.filter(p=>!op.sources.includes(p.id));state.plants.push({id:op.id,type:recipe,slot:op.slot});newPlantId=op.id;cloud.upgrade(op);renderGarden()})}
-$('upgrade-plant').onclick=()=>combineReward('meal');$('combine-two').onclick=()=>combineReward('meal2');$('combine-three').onclick=()=>combineReward('meal3');
+function combineMeal(){const chosen=selectedPlant;if(!QuietRewards.plan(state.plants,'meal',chosen))return;$('plant-dialog').close();askConfirm('核定合併？','使用米飯、雞蛋、水蓮、雞肉、烏龍麵、香菇、鮭魚各一份。','核定合併',()=>{const current=QuietRewards.plan(state.plants,'meal',chosen);if(!current){toast('收集內容已變更，請重新選擇。');return}const op={opId:uid(),action:'combine',id:uid(),recipe:'meal',slot:current.slot,sources:current.sources};state.plants=state.plants.filter(p=>!op.sources.includes(p.id));state.plants.push({id:op.id,type:'meal',slot:op.slot});newPlantId=op.id;cloud.upgrade(op);renderGarden()})}
+$('upgrade-plant').onclick=combineMeal;
 $('move-plant').onclick=()=>{moving=selectedPlant;$('plant-dialog').close();renderGarden()};
 $('remove-plant').onclick=()=>{const id=selectedPlant;$('plant-dialog').close();askConfirm('清除收集物？','此操作無法復原。','清除',()=>{state.plants=state.plants.filter(p=>p.id!==id);persist();renderGarden()})};
 function askConfirm(title,description,label,callback){$('confirm-title').textContent=title;$('confirm-description').textContent=description;$('confirm-action').textContent=label;confirmCallback=callback;$('confirm-dialog').showModal()}
 $('confirm-action').onclick=()=>{const callback=confirmCallback;confirmCallback=null;$('confirm-dialog').close();callback?.()};
 document.querySelectorAll('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 function renderNotes(){QuietDiary.renderEditor();window.QuietImportant?.render()}
-function openCalendarDate(start,end=start){if(start===end&&start<today)QuietDiary.openDay(start);else openTask(null,start,end)}
+function openCalendarDate(start,end=start){openTask(null,start,end)}
 function render(){renderCalendar();renderTasks();renderGarden();renderNotes()}
 let oldMobile=innerWidth<=759;window.addEventListener('resize',()=>{calendarScroller?.resize();const mobile=innerWidth<=759;if(mobile!==oldMobile){oldMobile=mobile;renderGarden()}document.querySelectorAll('.task-editor').forEach(resizeEditor)});
 window.addEventListener('pageshow',e=>{if(e.persisted)calendarScroller?.goTo(date(taipeiToday()),true)});
@@ -317,7 +455,7 @@ function checkCalendarDay() {
 }
 setInterval(checkCalendarDay,60000);window.addEventListener('focus',checkCalendarDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCalendarDay()});
 render();calendarScroller=new QuietCalendarScroll($('calendar'),{renderMonth:createCalendarMonth,onMonth:month=>{view=month;$('month-label').textContent=month.getFullYear()+'/'+String(month.getMonth()+1).padStart(2,'0')},busy:()=>!!calendarDrag||!!taskDrag||$('calendar').classList.contains('range-selecting')});
-calendarScroller.setEnabled(true,view);calendarScroller.goTo(date(today),true);QuietHolidays.onChange(renderCalendar);
+calendarScroller.setEnabled(true,view);calendarScroller.goTo(date(today),true);window.QuietCalendarHeight?.measureDefault();QuietHolidays.onChange(renderCalendar);
 cloud=new QuietGuestStorage(cache,()=>state,next=>{
   const previous=state;state=next;
   if(recordSignature(previous.tasks,['title','start','end','status','color','calendarRank','calendarVisible'])!==recordSignature(next.tasks,['title','start','end','status','color','calendarRank','calendarVisible']))renderCalendar();

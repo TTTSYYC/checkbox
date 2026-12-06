@@ -22,3 +22,9 @@ html[data-theme=dark] :is(.content-tabs,.content-tools button:hover){background:
 /* Give the todo surface more breathing room below its last item. */
 html .todo-section{padding-bottom:62px}
 @media(max-width:759px){html .todo-section{padding-bottom:50px}}
+:is(.task-card,.calendar-event).touch-drag-source{opacity:.24}
+.task-drag-ghost.task-drag-lifted{display:flex;align-items:flex-start;gap:8px;max-width:none;padding:12px;border-radius:14px;opacity:1;box-shadow:0 10px 30px #0004;white-space:normal}
+.task-drag-lifted-title{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere;line-height:26px}
+@media(max-width:759px),(any-pointer:coarse){
+  .task-card{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+}

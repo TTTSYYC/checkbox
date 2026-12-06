@@ -8,6 +8,21 @@
   const maximum=()=>Math.max(420,Math.min(1600,innerHeight*1.5));
   let drag=null,customHeight=null;
 
+  function measureDefault(){
+    const current=calendar.querySelector('.day.today')?.closest('.week');
+    if(!current)return;
+    const weeks=[...calendar.querySelectorAll('.week')];
+    const monthWeeks=current.closest('.calendar-month').querySelectorAll('.week').length;
+    const following=weeks[weeks.indexOf(current)+monthWeeks];
+    if(!following)return;
+    const first=current.getBoundingClientRect(),next=following.getBoundingClientRect();
+    const monthHeight=next.top-first.top+Math.min(28,next.height*.25);
+    const defaultLimit=landscape.matches?Math.max(280,innerHeight*.84):1100;
+    const height=Math.round(Math.max(minimum(),Math.min(defaultLimit,monthHeight)));
+    calendar.style.setProperty('--calendar-default-height',height+'px');
+    updateAria();
+  }
+
   function updateAria(){
     handle.setAttribute('aria-valuemin',minimum());
     handle.setAttribute('aria-valuemax',Math.round(maximum()));
@@ -66,7 +81,8 @@
   });
   narrow.addEventListener('change',load);
   landscape.addEventListener('change',load);
-  window.addEventListener('resize',()=>setHeight(customHeight));
+  window.addEventListener('resize',()=>{measureDefault();setHeight(customHeight)});
   new ResizeObserver(updateAria).observe(calendar);
+  window.QuietCalendarHeight={measureDefault};
   load();
 })();

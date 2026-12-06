@@ -43,7 +43,12 @@
     const end=addDays(start,6),lower=limitStart>start?limitStart:start,upper=limitEnd&&limitEnd<end?limitEnd:end,lanes=[];if(lower>upper)return [];
     return calendarOrder(tasks.filter(t=>t.calendarVisible!==false&&t.start&&t.start<=upper&&t.end>=lower)).map(t=>{
       const from=Math.round((date(t.start<lower?lower:t.start)-date(start))/86400000),to=Math.round((date(t.end>upper?upper:t.end)-date(start))/86400000);
-      let lane=0;for(let i=0;i<lanes.length;i++)if(lanes[i]?.some(span=>(t.status===2&&span.status!==2)||span.from<=to&&span.to>=from))lane=i+1;(lanes[lane]??=[]).push({from,to,status:t.status});
+      // Active tasks are placed first. Only dates covered by both events constrain their stacking order.
+      let lane=0;
+      for(let i=0;i<lanes.length;i++){
+        if(lanes[i]?.some(span=>span.from<=to&&span.to>=from))lane=i+1;
+      }
+      (lanes[lane]??=[]).push({from,to});
       return {task:t,from,to,lane,left:t.start<lower,right:t.end>upper};
     });
   }

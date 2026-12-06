@@ -16,7 +16,7 @@ html[data-theme=dark] :is(dialog,.preferences-panel,.date-control,#task-title,di
 html[data-theme=dark] .task-tones button[aria-checked=true]{border-color:#bbb}
 :root{--mark-red:#C64B68;--burgundy:var(--mark-red)}
 #month-label,#todo-heading{font-size:28px}
-.continuous-calendar .calendar-month-title{font-size:18px;line-height:26px;font-weight:700;color:var(--burgundy)}
+.continuous-calendar .calendar-month-title{font-size:18px;line-height:26px;font-weight:600;color:var(--burgundy)}
 .weekdays>span:first-child,.weekdays>span:last-child{color:var(--burgundy)}
 html[data-theme=dark] .continuous-calendar .calendar-month-title,html[data-theme=dark] .weekdays>span:first-child,html[data-theme=dark] .weekdays>span:last-child{color:var(--burgundy)}
 @media(max-width:759px){#month-label,#todo-heading{font-size:25px}.continuous-calendar .calendar-month-title{font-size:16px;line-height:24px}.calendar-month[data-start-day="6"] .calendar-month-title{font-size:14px}}
@@ -27,7 +27,7 @@ html:not([data-theme=dark]) .day.weekend-day,html:not([data-theme=dark]) .day.we
   html:not([data-theme=dark]) .calendar-frame{background-color:#fff}
   html:not([data-theme=dark]) .calendar-frame .weekdays{background-color:#fff}
 }
-.weekdays>span{font-weight:700}
+.weekdays>span{font-weight:600}
 .day.weekend-day .day-number{color:var(--burgundy)}
 .day.weekend-day.today .day-number{background:#f5e7ec;color:var(--burgundy)}
 html[data-theme=dark] .day.weekend-day.today .day-number{background:#35141d;color:var(--burgundy)}
@@ -101,7 +101,7 @@ html[data-theme=dark] .day.weekend-day,html[data-theme=dark] .day.weekend-day:fi
 .preferences-button svg{stroke-width:2}
 html[data-theme=dark] .calendar-frame,html[data-theme=dark] .calendar-frame .continuous-calendar{background-color:#181818}
 html:not([data-theme=dark]) .day.today .day-number,html:not([data-theme=dark]) .day.weekend-day.today .day-number{border:1.6px solid #292929;background:#292929;color:#fff;font-weight:500;-webkit-text-stroke:0}
-html[data-theme=dark] .day.today .day-number,html[data-theme=dark] .day.weekend-day.today .day-number{border:1.6px solid var(--mark-red);background:var(--mark-red);color:#fff;font-weight:800;-webkit-text-stroke:.12px currentColor}
+html[data-theme=dark] .day.today .day-number,html[data-theme=dark] .day.weekend-day.today .day-number{border:1.6px solid var(--mark-red);background:var(--mark-red);color:#fff;font-weight:600;-webkit-text-stroke:0}
 html[data-smooth-corners=fallback] :is(.task-check,.event-check,.color-swatch,.checkbox-add,.task-quick-mark,.task-tones button){border-radius:28%!important}
 @media(max-width:759px),(orientation:landscape) and (max-height:600px) and (max-width:1024px){html[data-theme=dark] .calendar-frame .weekdays{background-color:#000}}
 .date-control{overflow:hidden;isolation:isolate}
@@ -165,7 +165,7 @@ html[data-theme=dark] :is(#preferences-button,#today-button,#heading-add){backgr
 /* Latin interface text and dates use a stronger Century Gothic / Jost weight. */
 html[lang=en]{font-weight:600}
 html #month-label,html[lang=en] #todo-heading,html[lang=en] .notes-section #notes-heading{font-weight:700}
-html :is(.day-number,.task-date,.date-display,#diary-date-display,#diary-date-month,#diary-date-day),html[lang=en] .region-map button{font-weight:600}
-html:not([data-theme=dark]) .day.today .day-number,html:not([data-theme=dark]) .day.weekend-day.today .day-number{font-weight:600}
+html :is(.task-date,.date-display,#diary-date-display,#diary-date-month,#diary-date-day),html[lang=en] .region-map button{font-weight:600}
+.calendar-frame .day-number{font-weight:500}
 
 html[data-theme=dark] .todo-heading-row #heading-add{border-color:#626262;box-shadow:0 1px 3px #00000040,0 4px 12px #00000040,inset 0 1px 0 #ffffff0a}

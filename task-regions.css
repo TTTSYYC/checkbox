@@ -1,31 +1,41 @@
 :root{--mark-lavender:#b7a1db}
-html[data-theme=dark] :is(.task-check.white,.event-check.white,.color-swatch.white,.day-log-task-mark.white){background-color:#fff;border-color:#ddd;color:#222}
+html:not([data-theme=dark]) :is(.task-check,.event-check,.color-swatch,.day-log-task-mark).white:not(.done){background-color:#f3f3f4}
+html[data-theme=dark] :is(.task-check,.event-check,.color-swatch,.day-log-task-mark).white:not(.done){background-color:#fff;border-color:#ddd;color:#222}
 html .task-check.lavender,html .event-check.lavender,html .color-swatch.lavender,.day-log-task-mark.lavender{background:var(--mark-lavender);border-color:var(--mark-lavender)}
 html .calendar-event.color-lavender{background:#b7a1db30;color:#71548f}html[data-theme=dark] .calendar-event.color-lavender{background:#b7a1db32;color:#d8c7ee}
 html .calendar-event.color-white:not(.completed):not(.past-completed){background:transparent;box-shadow:inset 0 0 0 .75px #c6c8d0}
 html[data-theme=dark] .calendar-event.color-white:not(.completed):not(.past-completed){background:transparent;box-shadow:inset 0 0 0 .75px #6b6b73}
 html .calendar-event.completed,html .calendar-event.past-completed,html[data-theme=dark] .calendar-event.completed,html[data-theme=dark] .calendar-event.past-completed{box-shadow:none}
+#calendar .calendar-event:not(.completed,.past-completed) .event-title{
+  color:#1d1d22;
+}
+html[data-theme=dark] #calendar .calendar-event:not(.completed,.past-completed) .event-title{color:#fafafa}
 html .todo-section{padding-bottom:104px;position:relative}
 .task-board-scroll{width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;padding-bottom:8px}
 html #task-list{display:flex;flex-direction:column;gap:26px;width:100%}
 .task-region-row{display:grid;grid-template-columns:var(--region-row-tracks);align-items:stretch;min-width:var(--region-row-min-width)}
 .task-region-row+.task-region-row{border-top:1px solid var(--interface-line,#ccc);padding-top:24px}
 html #task-list .task-panel{grid-row:1;position:relative;padding:0;border:0;min-width:0;min-height:100px}
+.task-empty-cell{grid-row:1;min-height:100px;pointer-events:none}
+.task-region-row.empty-task-region-row{border-top:0}
 html #task-list .task-line{display:block;overflow:visible;min-width:0}
 html #task-list .task-card{width:100%;border-bottom:0}
 html #task-list .panel-splitter{grid-row:1;display:block;min-height:100px;z-index:3}
 html #task-list .panel-splitter:before{background:var(--interface-line,#ccc)}
 html #task-list .panel-splitter:hover:before,html #task-list .panel-splitter:focus-visible:before,html #task-list .panel-splitter.resizing:before{background:#999}
 html #task-list .panel-splitter.snapped:before{background:#9879bf}
-html .todo-section[data-region-drop]:after{content:'+';position:absolute;display:grid;place-items:center;pointer-events:none;color:#71548f;background:#b7a1db40;border:1px dashed var(--mark-lavender);border-radius:14px;font-size:20px;z-index:4}
-html .todo-section[data-region-drop=right]:after{right:0;top:70px;bottom:30px;width:22px}
-html .todo-section[data-region-drop=down]:after{left:26px;right:26px;bottom:8px;height:32px}
+.task-grid-guides{position:absolute;inset:0;pointer-events:none;z-index:4}
+.task-grid-guide{position:absolute;display:grid;place-items:center;overflow:hidden;border:1px dashed #a0a0a0;border-radius:12px;color:#646464;background:#88888818}
+.task-grid-guide::before{content:'+';font-size:16px;line-height:1}
+.task-grid-guide.selected{border:2px solid #767676;background:#89898945}
+.task-grid-guide.right-edge{background:#ededed}
+.task-grid-guide.right-edge.selected{background:#dcdcdc}
+html[data-theme=dark] .task-grid-guide{color:#d2d2d2;border-color:#808080}
+html[data-theme=dark] .task-grid-guide.selected{border-color:#aaa}
+html[data-theme=dark] .task-grid-guide.right-edge{background:#2d2d2d}
+html[data-theme=dark] .task-grid-guide.right-edge.selected{background:#4a4a4a}
 .site-credit{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10px;font-weight:400;line-height:16px;letter-spacing:.4px;text-align:center;color:#999;margin:100px 0 0}
 html[data-theme=dark] .site-credit{color:#777}
-@media(min-width:760px){
-  html .todo-section[data-region-drop=right]:after{left:var(--region-drop-x);right:auto;top:var(--region-drop-y);bottom:auto;height:var(--region-drop-size)}
-  html .todo-section[data-region-drop=down]:after{left:var(--region-drop-x);right:auto;top:var(--region-drop-y);bottom:auto;width:var(--region-drop-size)}
-}
 @media(max-width:759px){
   html .todo-section{width:calc(100% + 28px);margin-inline:-14px;padding-inline:14px;padding-bottom:88px;border-radius:27px}
   .task-board-scroll{overflow:visible;padding-bottom:0}
@@ -34,11 +44,11 @@ html[data-theme=dark] .site-credit{color:#777}
   .task-region-row+.task-region-row{padding-top:22px}
   html #task-list .task-panel{grid-column:1!important;grid-row:auto;min-height:0}
   html #task-list .task-panel~.task-panel{border-top:1px solid var(--interface-line,#ccc);padding-top:22px}
-  html #task-list .panel-splitter{display:none}
+  html #task-list .panel-splitter,.task-empty-cell,.task-region-row.empty-task-region-row{display:none}
+  .task-grid-guide{border-radius:6px}
   html .todo-heading-row #heading-add,html .task-quick-add .task-quick-mark{display:none}
   html .task-quick-add{opacity:1;min-height:38px;padding-top:0}
   #task-list .task-quick-input::placeholder{color:transparent}
-  html .todo-section[data-region-drop=down]:after{left:14px;right:14px}
 }
 html #task-dialog .date-fields[hidden],html #task-dialog .task-repeat-field[hidden]{display:none}
 html #task-dialog .task-content-heading{margin-bottom:10px}

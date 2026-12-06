@@ -21,3 +21,6 @@ html :is(.task-check,.event-check,.color-swatch,.day-log-task-mark,.admin-mark).
 }
 html .calendar-event.color-mint{background:#e1f5ed;color:#216652}
 html[data-theme=dark] .calendar-event.color-mint{background:#203e34;color:#aaead3}
+:is(.app-shell,h1,h2,h3,h4,button,label,.placement-label,.admin-task-row,.task-drag-ghost){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.close-icon{display:inline-grid;place-items:center}
+.close-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;pointer-events:none}

@@ -5,49 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="黑白灰極簡待辦行事曆。">
-  <title>日日 · 待辦行事曆｜免登入</title>
+  <title>Checkbox｜待辦行事曆</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28V14M16 20C3 19 4 6 5 6c10 0 12 7 11 14Zm0-4C16 5 26 3 28 5c0 9-7 12-12 11Z' fill='none' stroke='%23222' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=145">
-  <link rel="stylesheet" href="editor.css?v=145">
-  <link rel="stylesheet" href="mobile-tasks.css?v=145">
-  <link rel="stylesheet" href="panels.css?v=145">
-  <link rel="stylesheet" href="rewards.css?v=145">
-  <link rel="stylesheet" href="calendar-scroll.css?v=145">
-  <link rel="stylesheet" href="calendar-update.css?v=145">
-  <link rel="stylesheet" href="calendar-polish.css?v=145">
-  <link rel="stylesheet" href="smooth-corners.css?v=145">
-  <link rel="stylesheet" href="preferences.css?v=145">
-  <link rel="stylesheet" href="interface-lines.css?v=145">
-  <link rel="stylesheet" href="diary.css?v=145">
-  <link rel="stylesheet" href="date-picker.css?v=145">
-  <link rel="stylesheet" href="important.css?v=145">
-  <link rel="stylesheet" href="task-features.css?v=145">
-  <link rel="stylesheet" href="task-regions.css?v=145">
-  <link rel="stylesheet" href="cross-drag.css?v=145">
-  <link rel="stylesheet" href="calendar-height.css?v=145">
-  <script src="preferences.js?v=145"></script>
-  <script src="rewards.js?v=145" defer></script>
-  <script src="sketch.js?v=145" defer></script>
-  <script src="task-regions.js?v=145" defer></script>
-  <script src="logic.js?v=145" defer></script>
-  <script src="art.js?v=145" defer></script>
-  <script src="guest-storage.js?v=145" defer></script>
-  <script src="panels.js?v=145" defer></script>
-  <script src="calendar-scroll.js?v=145" defer></script>
-  <script src="calendar-height.js?v=145" defer></script>
-  <script src="holidays.js?v=145" defer></script>
-  <script src="slide-choice.js?v=145" defer></script>
-  <script src="diary.js?v=145" defer></script>
-  <script src="task-rules.js?v=145" defer></script>
-  <script src="katex.min.js?v=145" defer></script>
-  <script src="task-content.js?v=145" defer></script>
-  <script src="cross-placement.js?v=145" defer></script>
-  <script src="drag-scroll.js?v=145" defer></script>
-  <script src="app.js?v=145" defer></script>
-  <script src="mobile-interactions.js?v=145" defer></script>
-  <script src="calendar-gestures.js?v=145" defer></script>
-  <script src="smooth-corners.js?v=145" defer></script>
-  <script src="date-picker.js?v=145" defer></script>
+  <link rel="stylesheet" href="style.css?v=157">
+  <link rel="stylesheet" href="editor.css?v=157">
+  <link rel="stylesheet" href="mobile-tasks.css?v=157">
+  <link rel="stylesheet" href="panels.css?v=157">
+  <link rel="stylesheet" href="rewards.css?v=157">
+  <link rel="stylesheet" href="calendar-scroll.css?v=157">
+  <link rel="stylesheet" href="calendar-update.css?v=157">
+  <link rel="stylesheet" href="calendar-polish.css?v=157">
+  <link rel="stylesheet" href="smooth-corners.css?v=157">
+  <link rel="stylesheet" href="preferences.css?v=157">
+  <link rel="stylesheet" href="interface-lines.css?v=157">
+  <link rel="stylesheet" href="diary.css?v=157">
+  <link rel="stylesheet" href="date-picker.css?v=157">
+  <link rel="stylesheet" href="important.css?v=157">
+  <link rel="stylesheet" href="task-features.css?v=157">
+  <link rel="stylesheet" href="task-regions.css?v=157">
+  <link rel="stylesheet" href="cross-drag.css?v=157">
+  <link rel="stylesheet" href="calendar-height.css?v=157">
+  <script src="preferences.js?v=157"></script>
+  <script src="rewards.js?v=157" defer></script>
+  <script src="sketch.js?v=157" defer></script>
+  <script src="task-regions.js?v=157" defer></script>
+  <script src="logic.js?v=157" defer></script>
+  <script src="art.js?v=157" defer></script>
+  <script src="guest-storage.js?v=157" defer></script>
+  <script src="panels.js?v=157" defer></script>
+  <script src="calendar-scroll.js?v=157" defer></script>
+  <script src="calendar-height.js?v=157" defer></script>
+  <script src="holidays.js?v=157" defer></script>
+  <script src="slide-choice.js?v=157" defer></script>
+  <script src="diary.js?v=157" defer></script>
+  <script src="task-rules.js?v=157" defer></script>
+  <script src="katex.min.js?v=157" defer></script>
+  <script src="task-content.js?v=157" defer></script>
+  <script src="cross-placement.js?v=157" defer></script>
+  <script src="drag-scroll.js?v=157" defer></script>
+  <script src="task-grid.js?v=157" defer></script>
+  <script src="app.js?v=157" defer></script>
+  <script src="mobile-interactions.js?v=157" defer></script>
+  <script src="calendar-gestures.js?v=157" defer></script>
+  <script src="smooth-corners.js?v=157" defer></script>
+  <script src="date-picker.js?v=157" defer></script>
 </head>
 <body>
   <main class="app-shell">
@@ -83,37 +84,35 @@
   </footer>
   <dialog id="task-dialog">
     <form id="task-form">
-      <div class="dialog-top"><h2 id="task-dialog-title">新增事項</h2><button type="button" class="icon-button close-dialog" aria-label="關閉">×</button></div>
+      <div class="dialog-top"><h2 id="task-dialog-title">新增事項</h2><button type="button" class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <label for="task-title">待辦事項</label><div class="task-title-field"><textarea id="task-title" required maxlength="300" rows="2" autocomplete="off"></textarea></div>
       <input type="hidden" id="task-tone" value="white"><div id="task-tones" class="task-tones" role="radiogroup" aria-label="事項顏色與完成狀態"><button type="button" role="radio" data-task-tone="white" aria-label="白色" title="白色"><i class="color-swatch white" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="gray" aria-label="灰色" title="灰色"><i class="color-swatch gray" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="red" aria-label="紅色" title="紅色"><i class="color-swatch red" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="orange" aria-label="花朵橘" title="花朵橘"><i class="color-swatch orange" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="mint" aria-label="薄荷綠" title="薄荷綠"><i class="color-swatch mint" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="blue" aria-label="藍色" title="藍色"><i class="color-swatch blue" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="lavender" aria-label="薰衣草紫" title="薰衣草紫"><i class="color-swatch lavender" aria-hidden="true"></i></button><button type="button" role="radio" data-task-tone="done" aria-label="完成事項" title="完成事項"><i class="color-swatch done" aria-hidden="true">✓</i></button></div>
       <div id="task-date-fields" class="date-fields"><div><label for="task-start-button">開始日期</label><div class="date-control"><input id="task-start" type="hidden" min="1900-01-01" max="2200-12-31"><button id="task-start-button" type="button" class="date-picker-trigger" data-date-input="task-start" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-picker"></button><span id="task-start-display" class="date-display" aria-hidden="true">年／月／日</span><svg class="date-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/></svg></div></div><span class="date-separator" aria-hidden="true"></span><div><label for="task-end-button">結束日期</label><div class="date-control"><input id="task-end" type="hidden" min="1900-01-01" max="2200-12-31"><button id="task-end-button" type="button" class="date-picker-trigger" data-date-input="task-end" aria-haspopup="dialog" aria-expanded="false" aria-controls="date-picker"></button><span id="task-end-display" class="date-display" aria-hidden="true">年／月／日</span><svg class="date-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16"/></svg></div></div></div>
+      <section class="task-content-section" aria-label="事項內文"><div class="task-content-heading"><label for="task-content">內文</label></div><textarea id="task-content" rows="4" maxlength="30000" spellcheck="false"></textarea><div id="task-content-preview" class="rich-content" data-user-content hidden></div></section>
       <div class="placement-fields"><div><span class="placement-label" id="visibility-label">顯示位置</span><input type="hidden" id="task-visibility" value="todo"><div id="visibility-options" class="slide-choice" role="radiogroup" aria-labelledby="visibility-label"><span class="choice-thumb" aria-hidden="true"></span><button type="button" role="radio" data-value="calendar">月曆</button><button type="button" role="radio" data-value="todo">待辦事項</button><button type="button" role="radio" id="visibility-both" data-value="both">待辦與月曆</button></div></div><div id="task-section-field"><span class="placement-label" id="section-label">待辦區域</span><input type="hidden" id="task-section" value="0"><div id="section-options" class="slide-choice region-map" data-layout="region" role="radiogroup" aria-labelledby="section-label"><button type="button" role="radio" data-value="0"><span class="region-selection-fill" aria-hidden="true"></span>第一區</button><button type="button" role="radio" data-value="1"><span class="region-selection-fill" aria-hidden="true"></span>第二區</button></div></div></div>
       <div id="task-repeat-field" class="task-repeat-field"><label id="repeat-label">重複</label><input type="hidden" id="task-repeat" value="none"><div id="repeat-options" class="slide-choice" role="radiogroup" aria-labelledby="repeat-label"><span class="choice-thumb" aria-hidden="true"></span><button type="button" role="radio" data-value="none">不重複</button><button type="button" role="radio" data-value="weekly">每週</button><button type="button" role="radio" data-value="monthly">每月</button><button type="button" role="radio" data-value="yearly">每年</button></div></div>
-      <section class="task-content-section" aria-label="事項內文"><div class="task-content-heading"><label for="task-content">內文</label></div><textarea id="task-content" rows="4" maxlength="30000" spellcheck="false"></textarea><div id="task-content-preview" class="rich-content" data-user-content hidden></div></section>
       <p id="task-error" class="form-error" aria-live="polite"></p>
       <div class="dialog-actions"><button type="button" id="delete-task" class="text-button danger">刪除事項</button><button type="button" id="cancel-task" class="text-button close-dialog">取消</button><button type="button" id="complete-task" class="text-button complete-task-action" hidden><span aria-hidden="true">✓</span> 完成事項</button><button type="submit" class="primary-button" id="save-task">加入待辦</button></div>
     </form>
   </dialog>
-  <dialog id="formula-dialog"><div class="dialog-top"><h2>插入公式</h2><button type="button" class="icon-button close-dialog" aria-label="關閉">×</button></div><div class="content-tools"><button type="button" data-formula="fraction">分數</button><button type="button" data-formula="root">根號</button><button type="button" data-formula="power">次方</button></div><label for="formula-input">公式</label><textarea id="formula-input" rows="2" placeholder="x^2 + y^2 = z^2" spellcheck="false"></textarea><div id="formula-preview" class="rich-content" aria-live="polite"></div><p id="formula-error" class="form-error" role="status"></p><div class="dialog-actions"><button type="button" id="apply-formula" class="primary-button">插入</button></div></dialog>
-  <dialog id="link-dialog"><div class="dialog-top"><h2>插入連結</h2><button type="button" class="icon-button close-dialog" aria-label="關閉">×</button></div><label for="link-label">顯示文字</label><input id="link-label" maxlength="300"><label for="link-url" class="link-url-label">網址</label><input id="link-url" type="url" placeholder="https://" maxlength="2000"><p id="link-error" class="form-error" role="status"></p><div class="dialog-actions"><button type="button" id="apply-link" class="primary-button">插入</button></div></dialog>
+  <dialog id="formula-dialog"><div class="dialog-top"><h2>插入公式</h2><button type="button" class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="content-tools"><button type="button" data-formula="fraction">分數</button><button type="button" data-formula="root">根號</button><button type="button" data-formula="power">次方</button></div><label for="formula-input">公式</label><textarea id="formula-input" rows="2" placeholder="x^2 + y^2 = z^2" spellcheck="false"></textarea><div id="formula-preview" class="rich-content" aria-live="polite"></div><p id="formula-error" class="form-error" role="status"></p><div class="dialog-actions"><button type="button" id="apply-formula" class="primary-button">插入</button></div></dialog>
+  <dialog id="link-dialog"><div class="dialog-top"><h2>插入連結</h2><button type="button" class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><label for="link-label">顯示文字</label><input id="link-label" maxlength="300"><label for="link-url" class="link-url-label">網址</label><input id="link-url" type="url" placeholder="https://" maxlength="2000"><p id="link-error" class="form-error" role="status"></p><div class="dialog-actions"><button type="button" id="apply-link" class="primary-button">插入</button></div></dialog>
   <dialog id="plant-dialog">
-    <div class="dialog-top"><h2 id="plant-title"></h2><button class="icon-button close-dialog" aria-label="關閉">×</button></div>
+    <div class="dialog-top"><h2 id="plant-title"></h2><button class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="plant-preview" class="plant-preview"></div>
     <p id="plant-desc" class="dialog-description"></p>
     <div id="recipe-preview" class="recipe-preview" hidden></div>
     <button id="upgrade-plant" class="primary-button wide"></button>
-    <button id="combine-two" class="primary-button wide" hidden>核定合併成雙人吃飯</button>
-    <button id="combine-three" class="primary-button wide" hidden>核定合併成三人吃飯</button>
     <div class="plant-secondary"><button id="move-plant" class="text-button">移動位置</button><button id="remove-plant" class="text-button">清除</button></div>
   </dialog>
   <dialog id="confirm-dialog">
-    <div class="dialog-top"><h2 id="confirm-title"></h2><button class="icon-button close-dialog" aria-label="關閉">×</button></div>
+    <div class="dialog-top"><h2 id="confirm-title"></h2><button class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <p id="confirm-description" class="dialog-description"></p>
     <div class="dialog-actions"><button class="text-button close-dialog">取消</button><button id="confirm-action" class="primary-button">確認</button></div>
   </dialog>
-  <dialog id="color-dialog"><div class="dialog-top"><h2>顏色</h2><button class="icon-button close-dialog" aria-label="關閉">×</button></div><div class="color-options"><button data-color="white"><i class="color-swatch white"></i>白色</button><button data-color="gray"><i class="color-swatch gray"></i>灰色</button><button data-color="red"><i class="color-swatch red"></i>紅色</button><button data-color="orange"><i class="color-swatch orange"></i>花朵橘</button><button data-color="mint"><i class="color-swatch mint"></i>薄荷綠</button><button data-color="blue"><i class="color-swatch blue"></i>藍色</button><button data-color="lavender"><i class="color-swatch lavender"></i>薰衣草紫</button><button data-color="done"><i class="color-swatch done">✓</i>完成事項</button></div></dialog>
+  <dialog id="color-dialog"><div class="dialog-top"><h2>顏色</h2><button class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="color-options"><button data-color="white"><i class="color-swatch white"></i>白色</button><button data-color="gray"><i class="color-swatch gray"></i>灰色</button><button data-color="red"><i class="color-swatch red"></i>紅色</button><button data-color="orange"><i class="color-swatch orange"></i>花朵橘</button><button data-color="mint"><i class="color-swatch mint"></i>薄荷綠</button><button data-color="blue"><i class="color-swatch blue"></i>藍色</button><button data-color="lavender"><i class="color-swatch lavender"></i>薰衣草紫</button><button data-color="done"><i class="color-swatch done">✓</i>完成事項</button></div></dialog>
     <dialog id="day-log-dialog" aria-labelledby="day-log-title">
-    <div class="dialog-top"><h2 id="day-log-title"></h2><button type="button" class="icon-button close-dialog" aria-label="關閉">×</button></div>
+    <div class="dialog-top"><h2 id="day-log-title"></h2><button type="button" class="icon-button close-dialog close-icon" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="day-log-content" data-user-content></div><canvas id="day-log-sketch" width="640" height="480" aria-label="日記插圖" hidden></canvas>
     <h3>當日待辦事項</h3><div id="day-log-tasks"></div>
     <div class="dialog-actions"><button type="button" id="day-log-edit" class="text-button">編輯日記</button><button type="button" id="day-log-add" class="primary-button">新增事項</button></div>
