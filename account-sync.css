@@ -73,17 +73,3 @@ html[data-theme="dark"] .google-sign-in {
 #account-dialog .dialog-actions {
   flex-wrap: wrap;
 }
-
-#account-dialog:has(.google-sign-in:not([hidden])) {
-  width: min(248px, calc(100% - 32px));
-  padding: 14px;
-  border-radius: 18px;
-}
-
-#account-dialog:has(.google-sign-in:not([hidden])) .dialog-top {
-  margin-bottom: 12px;
-}
-
-#account-dialog:has(.google-sign-in:not([hidden])) .dialog-actions {
-  margin-top: 0;
-}
