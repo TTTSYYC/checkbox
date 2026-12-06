@@ -20,6 +20,13 @@ html #task-list{display:flex;flex-direction:column;gap:26px;width:100%}
 html #task-list .task-panel{grid-row:1;position:relative;padding:0;border:0;min-width:0;min-height:100px}
 .task-empty-cell{grid-row:1;min-height:100px;pointer-events:none}
 .task-region-row.empty-task-region-row{border-top:0}
+html .task-quick-add.has-draft .task-quick-mark{
+  border-style:solid;
+  cursor:pointer;
+  margin:0;
+  padding:0;
+}
+#color-dialog [data-color][hidden]{display:none}
 html #task-list .task-line{display:block;overflow:visible;min-width:0}
 html #task-list .task-card{width:100%;border-bottom:0}
 html #task-list .panel-splitter{grid-row:1;display:block;min-height:100px;z-index:3}
@@ -48,7 +55,7 @@ html[data-theme=dark] .site-credit{color:#777}
   html #task-list .task-panel~.task-panel{border-top:1px solid var(--interface-line,#ccc);padding-top:22px}
   html #task-list .panel-splitter,.task-empty-cell,.task-region-row.empty-task-region-row{display:none}
   .task-grid-guide{border-radius:6px}
-  html .todo-heading-row #heading-add,html .task-quick-add .task-quick-mark{display:none}
+  html .todo-heading-row #heading-add,html .task-quick-add:not(.has-draft) .task-quick-mark{display:none}
   html .task-quick-add{opacity:1;min-height:38px;padding-top:0}
   #task-list .task-quick-input::placeholder{color:transparent}
 }

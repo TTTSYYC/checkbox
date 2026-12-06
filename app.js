@@ -7,6 +7,7 @@ let taskEditOwner=null,taskEditSnapshot=null;
 let calendarScroller=null,taskSource='calendar',placementHadDate=false,placementAutomatic=false,placementExplicit=false;
 let calendarDrag=null,calendarTap=null,calendarTapTimer,calendarReadyTimer,calendarGhost=null,calendarRenderPending=false,notesTimer,notesRenderPending=false,notesDirty=false,notesFocusOwner=null;
 const quickDrafts=new Map();
+let quickColorPicker = null;
 const names=QuietRewards.names,colorNames={white:'白色',gray:'灰色',red:'紅色',blue:'藍色',lavender:'薰衣草紫'};
 const visibilityChoice=new QuietSlideChoice($('visibility-options'),$('task-visibility')),sectionChoice=new QuietSlideChoice($('section-options'),$('task-section'));
 function setTaskTone(value){$('task-tone').value=value;document.querySelectorAll('[data-task-tone]').forEach(b=>{const selected=b.dataset.taskTone===value;b.setAttribute('aria-checked',String(selected));b.tabIndex=selected?0:-1})}
@@ -63,12 +64,22 @@ function createCard(task){
   const input=document.createElement('textarea');input.className='task-editor';input.rows=1;input.value=editorText(task);input.setAttribute('aria-label','編輯待辦事項：'+task.title);input.autocomplete='off';input.spellcheck=false;
   let timer,composing=false;
   let savedTitle=task.title,savedStart=task.start,savedEnd=task.end;
+  const editOwner = cloud?.owner ?? null;
+  let savedRecord = recordSignature([task]);
   function commit(finalize=false){
-    if(composing)return false;
+    if(composing || editOwner !== (cloud?.owner ?? null))return false;
     const raw=input.value.trim(),t=state.tasks.find(t=>t.id===card.dataset.id);
     if(!t)return true;
     if(!raw){
-      if(finalize){input.value=editorText(t);input.classList.remove('invalid');resizeEditor(input)}
+      if (!finalize) return true;
+      if (recordSignature([t]) !== savedRecord) {
+        toast('這筆事項已在其他地方更新。請保留草稿並重新開啟後再編輯。');
+        return false;
+      }
+      state.tasks = state.tasks.filter(item => item.id !== t.id);
+      persist();
+      renderCalendar();
+      QuietDiary.refreshDay();
       return true;
     }
     const parsed=parseTask(raw,view.getFullYear());if(parsed.error||parsed.title.length>300){input.classList.add('invalid');if(finalize)toast(parsed.error||'事項請保持在 300 字以內。');return false}input.classList.remove('invalid');
@@ -76,6 +87,7 @@ function createCard(task){
     if(t.title!==savedTitle||parsed.start&&(t.start!==savedStart||t.end!==savedEnd)){if(finalize)toast('這筆事項已在其他地方更新。請保留草稿並重新開啟後再編輯。');return false}
     Object.assign(t,parsed.start?parsed:{title:parsed.title});
     savedTitle=t.title;savedStart=t.start;savedEnd=t.end;
+    savedRecord = recordSignature([t]);
     const item=state.tasks.find(x=>x.id===card.dataset.id);check.setAttribute('aria-label','編輯事項：'+item.title);updateDateButton(dateButton,item);persist();renderCalendar();return true;
   }
   card.commit=commit;
@@ -92,26 +104,79 @@ function createCard(task){
   textField.append(input,touchGuard);card.append(check,textField,dateButton);if(task.content||task.repeat&&task.repeat!=='none'){const detail=document.createElement('button');detail.type='button';detail.className='task-content-indicator';detail.textContent=task.repeat&&task.repeat!=='none'?'↻':'≡';detail.setAttribute('aria-label','查看內文：'+task.title);detail.onclick=()=>openTask(state.tasks.find(t=>t.id===card.dataset.id),'','','todo');card.append(detail)}attachTaskDrag(check,card);requestAnimationFrame(()=>resizeEditor(input));return card;
 }
 function createQuickAdd(section){
-  const row=document.createElement('div');row.className='task-quick-add';const mark=document.createElement('span');mark.className='task-quick-mark';mark.textContent='+';mark.setAttribute('aria-hidden','true');
+  const row=document.createElement('div');row.className='task-quick-add';
+  const mark=document.createElement('button');mark.type='button';
   const input=document.createElement('textarea');input.className='task-quick-input';input.rows=1;input.maxLength=340;input.autocomplete='off';input.placeholder='新增待辦事項';input.setAttribute('aria-label','在第'+(section===0?'一':'二')+'區底部新增待辦事項');
-  let busy=false,focusOwner=cloud?.owner||null;const saved=quickDrafts.get(section);if(saved?.owner===focusOwner){input.value=saved.text;row.classList.toggle('has-draft',!!saved.text);row.classList.toggle('invalid',!!saved.invalid)}
-  function remember(){quickDrafts.set(section,{text:input.value,owner:focusOwner,invalid:row.classList.contains('invalid')})}
+  let busy=false,focusOwner=cloud?.owner||null,color='white';
+  const saved=quickDrafts.get(section);
+  if(saved?.owner===focusOwner){input.value=saved.text;color=saved.color||'white';row.classList.toggle('invalid',!!saved.invalid)}
+  function refreshMark() {
+    const hasDraft = !!input.value.trim();
+    row.classList.toggle('has-draft', hasDraft);
+    mark.className = hasDraft ? 'task-quick-mark color-swatch '+color : 'task-quick-mark';
+    mark.textContent = hasDraft ? '' : '+';
+    mark.tabIndex = hasDraft ? 0 : -1;
+    mark.setAttribute('aria-label', hasDraft ? '顏色' : '新增待辦事項');
+    mark.setAttribute('aria-haspopup', hasDraft ? 'dialog' : 'false');
+  }
+  function clearDraft() {
+    input.value='';
+    color='white';
+    quickDrafts.delete(section);
+    row.classList.remove('invalid');
+    refreshMark();
+  }
+  function remember(){quickDrafts.set(section,{text:input.value,color,owner:focusOwner,invalid:row.classList.contains('invalid')})}
+  refreshMark();
   function commit(keepFocus=false){
     if(busy)return false;const raw=input.value.trim();if(!raw)return false;
-    if(focusOwner&&focusOwner!==cloud?.owner){input.value='';quickDrafts.delete(section);row.classList.remove('has-draft','invalid');renderTasks();return false}
+    if(focusOwner!==(cloud?.owner??null)){clearDraft();renderTasks();return false}
     const parsed=parseTask(raw,view.getFullYear());if(parsed.error||parsed.title.length>300){row.classList.add('invalid');remember();toast(parsed.error||'事項請保持在 300 字以內。');return false}
-    busy=true;input.value='';row.classList.remove('has-draft','invalid');quickDrafts.delete(section);input.blur();addTask({...parsed,start:parsed.start||'',end:parsed.end||'',...placementFields(parsed.start?'both':'todo')},'todo',section,true);busy=false;
+    const taskColor=color;
+    busy=true;clearDraft();input.blur();addTask({...parsed,color:taskColor,start:parsed.start||'',end:parsed.end||'',...placementFields(parsed.start?'both':'todo')},'todo',section,true);busy=false;
     if(keepFocus){if(taskRenderPending)renderTasks(true);requestAnimationFrame(()=>document.querySelector('.task-panel[data-section="'+section+'"] .task-quick-input')?.focus())}return true;
   }
-  input.addEventListener('focus',()=>{const owner=cloud?.owner||null;if(focusOwner&&focusOwner!==owner){input.value='';quickDrafts.delete(section);row.classList.remove('has-draft','invalid')}focusOwner=owner});
-  input.addEventListener('input',()=>{row.classList.remove('invalid');row.classList.toggle('has-draft',!!input.value);resizeEditor(input);remember()});
-  input.addEventListener('blur',()=>{if(!busy)setTimeout(()=>{if(!input.isConnected)return;if(input.value.trim())commit();else{input.value='';quickDrafts.delete(section);row.classList.remove('has-draft','invalid');if(taskRenderPending)renderTasks()}},0)});
-  input.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commit(true)}else if(e.key==='Escape'){input.value='';quickDrafts.delete(section);row.classList.remove('has-draft','invalid');input.blur()}});
-  row.addEventListener('click',e=>{if(e.target!==input)input.focus()});row.append(mark,input);return row;
+  input.addEventListener('focus',()=>{const owner=cloud?.owner||null;if(focusOwner!==owner)clearDraft();focusOwner=owner});
+  input.addEventListener('input',()=>{
+    row.classList.remove('invalid');
+    if (!input.value.trim()) color='white';
+    refreshMark();
+    resizeEditor(input);
+    remember();
+  });
+  row.addEventListener('focusout',event=>{
+    if(busy||row.contains(event.relatedTarget)||quickColorPicker?.input===input)return;
+    setTimeout(()=>{
+      if(!input.isConnected||row.contains(document.activeElement)||quickColorPicker?.input===input)return;
+      if(input.value.trim())commit();
+      else{clearDraft();if(taskRenderPending)renderTasks()}
+    },0);
+  });
+  input.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commit(true)}else if(e.key==='Escape'){clearDraft();input.blur()}});
+  mark.addEventListener('pointerdown',event=>{
+    if(event.button===0&&document.activeElement===input)event.preventDefault();
+  });
+  mark.addEventListener('click',()=>{
+    if (!input.value.trim()) {
+      input.focus();
+      return;
+    }
+    showColors(color,{
+      input,
+      owner:focusOwner,
+      select(nextColor){
+        color=nextColor;
+        refreshMark();
+        remember();
+      }
+    });
+  });
+  row.addEventListener('click',e=>{if(e.target===row)input.focus()});row.append(mark,input);return row;
 }
 function taskRegions(){return QuietRegions.active(state.notes||[],groups().flatMap(group=>group.tasks))}
 function renderTasks(force=false){
-  if(taskDrag||calendarDrag||QuietPanels.isDragging()||(!force&&(document.activeElement?.classList.contains('task-editor')||document.activeElement?.classList.contains('task-quick-input')))){taskRenderPending=true;return}
+  const editingTask = quickColorPicker || document.activeElement?.matches('.task-editor,.task-quick-input,.task-quick-mark');
+  if(taskDrag||calendarDrag||QuietPanels.isDragging()||(!force&&editingTask)){taskRenderPending=true;return}
   taskRenderPending=false;
   const board=$('task-list'),regions=taskRegions(),rows=groups();
   board.replaceChildren();
@@ -188,7 +253,9 @@ function attachTaskDrag(handle,card){
     if(e.button!==0||!card.dataset.id)return;
     clearTimeout(colorTapTimer);handle.dataset.suppressClick='0';handle.dataset.pointerType=e.pointerType;
     if(e.pointerType==='touch')return;
-    e.preventDefault();card.querySelector('textarea').blur();taskDrag={id:card.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,active:false,target:null,section:null,mode:'after',handle};handle.setPointerCapture(e.pointerId);
+    e.preventDefault();card.querySelector('textarea').blur();
+    if (!state.tasks.some(task=>task.id===card.dataset.id)) return;
+    taskDrag={id:card.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,active:false,target:null,section:null,mode:'after',handle};handle.setPointerCapture(e.pointerId);
   });
   handle.addEventListener('keydown',event=>{
     const task=state.tasks.find(item=>item.id===card.dataset.id);
@@ -306,7 +373,16 @@ function finishTaskPointer(event){
 }
 document.addEventListener('pointerup',finishTaskPointer);
 document.addEventListener('pointercancel',()=>{if(taskDrag?.pointer!=='touch')cancelTaskDrag()});document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelTaskDrag()});
-function openColors(id){const t=state.tasks.find(t=>t.id===id);if(!t)return;colorTask=id;document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===(t.status===2?'done':t.color))));$('color-dialog').showModal()}
+function showColors(selected,draft=null){
+  quickColorPicker=draft;
+  const dialog=$('color-dialog');
+  dialog.querySelectorAll('[data-color]').forEach(button=>{
+    button.hidden=!!draft&&button.dataset.color==='done';
+    button.setAttribute('aria-pressed',String(button.dataset.color===selected));
+  });
+  dialog.showModal();
+}
+function openColors(id){const t=state.tasks.find(t=>t.id===id);if(!t)return;colorTask=id;showColors(t.status===2?'done':t.color)}
 function moveCalendarTask(id,targetId,mode){
   if(placeCalendarTask(id,targetId,mode)){persist();renderCalendar()}
 }
@@ -383,7 +459,24 @@ document.addEventListener('pointermove',moveCalendarPointer,{passive:false});
 function finishCalendarPointer(e){if(!calendarDrag||calendarDrag.pointer!==e.pointerId)return;const drag=calendarDrag;if(drag.active)drag.handle.dataset.suppressClick='1';cancelCalendarDrag();if(drag.active&&drag.todo)placeCalendarInTodo(drag.id,drag.todo);else if(drag.active&&drag.date)rescheduleCalendarTask(drag.id,drag.grabbed,drag.date,drag.target,drag.mode);else if(drag.active&&drag.target)moveCalendarTask(drag.id,drag.target,drag.mode)}
 document.addEventListener('pointerup',finishCalendarPointer);
 document.addEventListener('pointercancel',()=>{if(calendarDrag?.pointer!=='touch')cancelCalendarDrag()});document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelCalendarDrag()});
-document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{const t=state.tasks.find(t=>t.id===colorTask);$('color-dialog').close();if(!t)return;if(b.dataset.color==='done')completeTask(t);else{t.color=b.dataset.color;t.status=0;persist();render()}});
+$('color-dialog').addEventListener('close',()=>{
+  const draft=quickColorPicker;
+  quickColorPicker=null;
+  if(draft?.input.isConnected&&draft.owner===(cloud?.owner??null))draft.input.focus();
+});
+$('color-dialog').querySelectorAll('[data-color]').forEach(button=>button.onclick=()=>{
+  const color=button.dataset.color;
+  if(quickColorPicker){
+    if(color!=='done'&&quickColorPicker.owner===(cloud?.owner??null))quickColorPicker.select(color);
+    $('color-dialog').close();
+    return;
+  }
+  const task=state.tasks.find(t=>t.id===colorTask);
+  $('color-dialog').close();
+  if(!task)return;
+  if(color==='done')completeTask(task);
+  else{task.color=color;task.status=0;persist();render()}
+});
 function completeTask(t){if(t.status===2)return;const next=QuietTaskRules.next(t,today);t.color='white';t.status=2;t.showCompleted=false;t.completedAt=Date.now();if(next&&!state.tasks.some(item=>item.id===next.id)){next.createdAt=Date.now();next.pos={row:next.id,rank:firstRank(0),col:0,section:0};state.tasks.push(next)}persist();render()}
 function openTask(task,start='',end='',source='calendar'){
   if(task===undefined){toast('此事項已變更，請重新選取。');return}if(task&&!state.tasks.some(t=>t.id===task.id)){toast('此事項已變更，請重新選取。');return}taskEditOwner=cloud?.owner||null;taskEditSnapshot=taskEditorSnapshot(task);taskSource=source;editing=task?.id||null;setTaskTone(task?.status===2?'done':task?.color||'white');visibilityChoice.setOptions(source==='todo'?['todo','both','calendar']:task?['calendar','both','todo']:['calendar','both']);$('visibility-both').textContent=source==='todo'?'待辦與月曆':'月曆與待辦';$('task-title').value=task?.title||'';$('task-start').value=task?.start||start;$('task-end').value=task?.end||end;$('task-error').textContent='';$('delete-task').hidden=!editing;$('complete-task').hidden=!editing;$('complete-task').disabled=task?.status===2;$('cancel-task').hidden=!!editing;$('task-dialog-title').textContent=editing?'編輯事項':'新增事項';$('save-task').textContent=editing?'儲存變更':'加入待辦';visibilityChoice.set(task?placementOf(task):source==='calendar'?'calendar':'todo');sectionChoice.set(String(taskSection(task)));placementHadDate=!!($('task-start').value||$('task-end').value);placementAutomatic=false;placementExplicit=false;updatePlacementFields();syncDateDisplays();QuietContent.load(task);if(!$('task-dialog').open)$('task-dialog').showModal();requestAnimationFrame(()=>QuietContent.resize($('task-title')));$('task-title').focus();
