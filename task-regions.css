@@ -3,8 +3,10 @@ html:not([data-theme=dark]) :is(.task-check,.event-check,.color-swatch,.day-log-
 html[data-theme=dark] :is(.task-check,.event-check,.color-swatch,.day-log-task-mark).white:not(.done){background-color:#fff;border-color:#ddd;color:#222}
 html .task-check.lavender,html .event-check.lavender,html .color-swatch.lavender,.day-log-task-mark.lavender{background:var(--mark-lavender);border-color:var(--mark-lavender)}
 html .calendar-event.color-lavender{background:#b7a1db30;color:#71548f}html[data-theme=dark] .calendar-event.color-lavender{background:#b7a1db32;color:#d8c7ee}
-html .calendar-event.color-white:not(.completed):not(.past-completed){background:transparent;box-shadow:inset 0 0 0 .75px #c6c8d0}
-html[data-theme=dark] .calendar-event.color-white:not(.completed):not(.past-completed){background:transparent;box-shadow:inset 0 0 0 .75px #6b6b73}
+html .calendar-event.color-white:not(.completed):not(.past-completed){
+  background:transparent;
+  box-shadow:none;
+}
 html .calendar-event.completed,html .calendar-event.past-completed,html[data-theme=dark] .calendar-event.completed,html[data-theme=dark] .calendar-event.past-completed{box-shadow:none}
 #calendar .calendar-event:not(.completed,.past-completed) .event-title{
   color:#1d1d22;
