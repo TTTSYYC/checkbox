@@ -17,6 +17,10 @@ html[data-theme=dark] :is(.content-tabs,.content-tools button:hover){background:
 .long-press-ready{box-shadow:0 0 0 3px #4ab0d944!important}.task-card.swipe-open{overflow:hidden}.task-card.swipe-open>:not(.swipe-delete){transform:translateX(var(--swipe-x,0));pointer-events:none}.swipe-delete{position:absolute;right:0;top:0;bottom:0;width:78px;padding:0 8px;border-radius:12px;background:#c64b68;color:white;font-size:14px;z-index:5}
 @media(max-width:759px){html .todo-section{margin-top:40px;padding:22px 16px 18px;border-radius:27px}html .task-list{gap:52px}html .task-panel{min-height:0}html .week-events{min-height:36px}.task-card{touch-action:pan-y}.task-card textarea{min-width:0}html #task-dialog{padding:22px 18px}html #task-dialog #task-title{font-size:17px}html #task-content{font-size:16px}.task-content-indicator{font-size:16px;min-width:14px}}
 @media(orientation:landscape) and (max-height:600px) and (max-width:1024px){html .continuous-calendar{height:clamp(160px,calc(100svh - 130px),430px)}html .app-shell{padding-top:18px}html .calendar-heading{margin-bottom:12px}}
+@media(max-width:759px),(any-pointer:coarse){
+  html #task-dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
+  html #task-dialog :is(.task-title-field,#task-title,#task-content){overflow:clip;touch-action:pan-y pinch-zoom}
+}
 @media(prefers-reduced-motion:no-preference){.task-card.swipe-open>:not(.swipe-delete){transition:transform .1s ease}}
 
 /* Give the todo surface more breathing room below its last item. */

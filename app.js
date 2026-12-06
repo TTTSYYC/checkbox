@@ -512,7 +512,14 @@ $('task-start').addEventListener('change',()=>{if(!$('task-end').value||$('task-
 $('task-end').addEventListener('change',syncDatePlacement);$('task-start').addEventListener('input',syncDatePlacement);$('task-end').addEventListener('input',syncDatePlacement);
 $('complete-task').onclick=()=>{setTaskTone('done');$('task-form').requestSubmit()};
 $('delete-task').onclick=()=>{const id=editing;$('task-dialog').close();askConfirm('刪除事項？','確定刪除這個事項？','刪除',()=>{state.tasks=state.tasks.filter(t=>t.id!==id);persist();render()})};
-$('today-button').onclick=()=>{const button=$('today-button');button.classList.add('today-feedback');clearTimeout(todayFeedbackTimer);todayFeedbackTimer=setTimeout(()=>button.classList.remove('today-feedback'),120);const current=date(taipeiToday());view=new Date(current.getFullYear(),current.getMonth(),1,12);if(calendarScroller?.enabled)calendarScroller.goTo(current,true,'center');else renderCalendar();renderTasks()};
+function goToToday(){
+  checkCalendarDay();
+  const current=date(today);
+  view=new Date(current.getFullYear(),current.getMonth(),1,12);
+  if(calendarScroller?.enabled)calendarScroller.goTo(current,true,'upper-center');
+  else renderCalendar();
+}
+$('today-button').onclick=()=>{const button=$('today-button');button.classList.add('today-feedback');clearTimeout(todayFeedbackTimer);todayFeedbackTimer=setTimeout(()=>button.classList.remove('today-feedback'),120);goToToday();renderTasks()};
 function freeSlot(){const used=new Set(state.plants.map(p=>p.slot));let i=0;while(used.has(i))i++;return i}
 function renderGarden(){$('plant-tray').hidden=true}
 function openPlant(p){
@@ -533,7 +540,7 @@ function renderNotes(){QuietDiary.renderEditor();window.QuietImportant?.render()
 function openCalendarDate(start,end=start){openTask(null,start,end)}
 function render(){renderCalendar();renderTasks();renderGarden();renderNotes()}
 let oldMobile=innerWidth<=759;window.addEventListener('resize',()=>{calendarScroller?.resize();const mobile=innerWidth<=759;if(mobile!==oldMobile){oldMobile=mobile;renderGarden()}document.querySelectorAll('.task-editor').forEach(resizeEditor)});
-window.addEventListener('pageshow',e=>{if(e.persisted)calendarScroller?.goTo(date(taipeiToday()),true)});
+window.addEventListener('pageshow',e=>{if(e.persisted)goToToday()});
 function checkCalendarDay() {
   const current = taipeiToday();
   const dayChanged = current !== today;
@@ -548,7 +555,7 @@ function checkCalendarDay() {
 }
 setInterval(checkCalendarDay,60000);window.addEventListener('focus',checkCalendarDay);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCalendarDay()});
 render();calendarScroller=new QuietCalendarScroll($('calendar'),{renderMonth:createCalendarMonth,onMonth:month=>{view=month;$('month-label').textContent=month.getFullYear()+'/'+String(month.getMonth()+1).padStart(2,'0')},busy:()=>!!calendarDrag||!!taskDrag||$('calendar').classList.contains('range-selecting')});
-calendarScroller.setEnabled(true,view);calendarScroller.goTo(date(today),true);window.QuietCalendarHeight?.measureDefault();QuietHolidays.onChange(renderCalendar);
+calendarScroller.setEnabled(true,view);window.QuietCalendarHeight?.measureDefault();goToToday();QuietHolidays.onChange(renderCalendar);
 cloud=new QuietGuestStorage(cache,()=>state,(next,accountChanged)=>{
   if(accountChanged){
     document.activeElement?.blur();
