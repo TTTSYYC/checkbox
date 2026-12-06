@@ -69,11 +69,19 @@ html[data-theme="dark"] .google-sign-in {
   display: flex;
   flex-direction: column;
   min-height: min(286px, calc(100dvh - 40px));
-  padding-block-start: 32px;
+  padding-block-start: 40px;
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-top {
-  margin-bottom: 18px;
+  margin-bottom: 10px;
+  /* Match the visible text and close glyph insets to their top spacing. */
+  padding-inline: 19px 13px;
+}
+
+@media (max-width: 759px) {
+  #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-top {
+    padding-inline: 23px 17px;
+  }
 }
 
 #account-dialog[open]:has(.google-sign-in:not([hidden])) .dialog-actions {
